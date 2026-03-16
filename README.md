@@ -10,6 +10,7 @@ The open source components are located in thirty_party directory.
 # Microsoft Open Source Code of Conduct
 
 This project has adopted the [Microsoft Open Source Code of Conduct](https://opensource.microsoft.com/codeofconduct/).
+
 See [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) for more information.
 
 # Trademarks
