@@ -2,7 +2,7 @@
 
 This repository provides sample and reference code for informational and demonstration purposes only. The code has not been security reviewed, hardened, or validated as Microsoft production software, and it does not meet Microsoft production readiness, reliability, or supportability standards. This code is **not intended for production use**. Microsoft makes no warranties, express or implied, regarding the suitability of this code for any purpose.
 
-#uefi-fdo-sample
+# uefi-fdo-sample
 
 This repository integrates multiple open source projects to demonstrate a UEFI‑based FIDO Device Onboarding (FDO) client implementation.
 The open source components are located in thirty_party directory.
@@ -10,7 +10,7 @@ The open source components are located in thirty_party directory.
 # Microsoft Open Source Code of Conduct
 
 This project has adopted the [Microsoft Open Source Code of Conduct](https://opensource.microsoft.com/codeofconduct/).
-See [CODE_OF_CONDUCT.md](https://github.com/microsoft/uefi-fdo-sample/CODE_OF_CONDUCT.md) for more information.
+See [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) for more information.
 
 # Trademarks
 
@@ -32,5 +32,5 @@ This project has adopted the [Microsoft Open Source Code of Conduct](https://ope
 For more information see the [Code of Conduct FAQ](https://opensource.microsoft.com/codeofconduct/faq/)
 or contact [opencode@microsoft.com](mailto:opencode@microsoft.com) with any additional questions or comments.
 
-See [CONTRIBUTING.md](https://github.com/microsoft/uefi-fdo-sample/CONTRIBUTING.md) for more information.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for more information.
 
