@@ -1,0 +1,44 @@
+{
+  "fido-device-onboard-rs": {
+    "upstream": "https://github.com/fdo-rs/fido-device-onboard-rs",
+    "tag": "v0.5.5",
+    "commit": "399fdb5b562c10b0a4e01fa183e4057236c379de",
+    "date": "2025-05-28"
+  },
+  "uefi-rs": {
+    "upstream": "https://github.com/rust-osdev/uefi-rs",
+    "tag": "v0.36.1",
+    "commit": "f97a48394361dd68fcdb8082b9b14f8e5dc0eea1",
+    "date": "2025-11-05"
+  },
+  "openssl": {
+    "upstream": "https://github.com/rust-openssl/rust-openssl",
+    "tag": "v0.10.66",
+    "commit": "ad70a0bea581e53fc5086afffa5bdfe6eb1b5f49",
+    "date": "2024-07-21"
+  },
+  "openssl-sys": {
+    "upstream": "https://github.com/rust-openssl/rust-openssl",
+    "tag": "v0.10.66",
+    "commit": "ad70a0bea581e53fc5086afffa5bdfe6eb1b5f49",
+    "date": "2024-07-21"
+  },
+  "rust-openssl-kdf": {
+    "upstream": "https://github.com/puiterwijk/rust-openssl-kdf",
+    "tag": "v0.4.2",
+    "commit": "23d7ab1d9bd4a974eae405703905aaaf1de42a3e",
+    "date": "2023-10-24"
+  },
+  "rust_core": {
+    "upstream": "https://github.com/rust-random/rand",
+    "tag": "v0.6.4",
+    "commit": "89a1336b934c68ddce548127c6f8afd910b35a18",
+    "date": "2022-09-15"
+  },
+  "getrandom": {
+    "upstream": "https://github.com/rust-random/getrandom",
+    "tag": "v0.2.16",
+    "commit": "ce4144b2c16fe1422037c93e267e6a52336e0834",
+    "date": "2025-04-22"
+  }
+}
