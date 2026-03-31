@@ -34,6 +34,16 @@
       "component": {
         "type": "git",
         "git": {
+          "repositoryUrl": "https://github.com/rust-openssl/rust-openssl.git",
+          "commitHash": "32f150b05a8996a14561741bceab66a95043cd57",
+          "tag": "v0.9.103"
+        }
+      }
+    },
+    {
+      "component": {
+        "type": "git",
+        "git": {
           "repositoryUrl": "https://github.com/puiterwijk/rust-openssl-kdf.git",
           "commitHash": "23d7ab1d9bd4a974eae405703905aaaf1de42a3e",
           "tag": "v0.4.2"
@@ -46,7 +56,7 @@
         "git": {
           "repositoryUrl": "https://github.com/rust-random/rand.git",
           "commitHash": "89a1336b934c68ddce548127c6f8afd910b35a18",
-          "tag": "v0.6.4"
+          "tag": "rand_core-0.6.4"
         }
       }
     },
