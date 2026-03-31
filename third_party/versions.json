@@ -19,9 +19,9 @@
   },
   "openssl-sys": {
     "upstream": "https://github.com/rust-openssl/rust-openssl",
-    "tag": "v0.10.66",
-    "commit": "ad70a0bea581e53fc5086afffa5bdfe6eb1b5f49",
-    "date": "2024-07-21"
+    "tag": "v0.9.103",
+    "commit": "32f150b05a8996a14561741bceab66a95043cd57",
+    "date": "2024-07-20"
   },
   "rust-openssl-kdf": {
     "upstream": "https://github.com/puiterwijk/rust-openssl-kdf",
@@ -29,9 +29,9 @@
     "commit": "23d7ab1d9bd4a974eae405703905aaaf1de42a3e",
     "date": "2023-10-24"
   },
-  "rust_core": {
+  "rand_core": {
     "upstream": "https://github.com/rust-random/rand",
-    "tag": "v0.6.4",
+    "tag": "rand_core-0.6.4",
     "commit": "89a1336b934c68ddce548127c6f8afd910b35a18",
     "date": "2022-09-15"
   },
