@@ -1,0 +1,75 @@
+{
+  "Registrations": [
+    {
+      "component": {
+        "type": "git",
+        "git": {
+          "repositoryUrl": "https://github.com/fdo-rs/fido-device-onboard-rs.git",
+          "commitHash": "399fdb5b562c10b0a4e01fa183e4057236c379de",
+          "tag": "v0.5.5"
+        }
+      }
+    },
+    {
+      "component": {
+        "type": "git",
+        "git": {
+          "repositoryUrl": "https://github.com/rust-osdev/uefi-rs.git",
+          "commitHash": "f97a48394361dd68fcdb8082b9b14f8e5dc0eea1",
+          "tag": "v0.36.1"
+        }
+      }
+    },
+    {
+      "component": {
+        "type": "git",
+        "git": {
+          "repositoryUrl": "https://github.com/rust-openssl/rust-openssl.git",
+          "commitHash": "ad70a0bea581e53fc5086afffa5bdfe6eb1b5f49",
+          "tag": "v0.10.66"
+        }
+      }
+    },
+    {
+      "component": {
+        "type": "git",
+        "git": {
+          "repositoryUrl": "https://github.com/rust-openssl/rust-openssl.git",
+          "commitHash": "32f150b05a8996a14561741bceab66a95043cd57",
+          "tag": "v0.9.103"
+        }
+      }
+    },
+    {
+      "component": {
+        "type": "git",
+        "git": {
+          "repositoryUrl": "https://github.com/puiterwijk/rust-openssl-kdf.git",
+          "commitHash": "23d7ab1d9bd4a974eae405703905aaaf1de42a3e",
+          "tag": "v0.4.2"
+        }
+      }
+    },
+    {
+      "component": {
+        "type": "git",
+        "git": {
+          "repositoryUrl": "https://github.com/rust-random/rand.git",
+          "commitHash": "89a1336b934c68ddce548127c6f8afd910b35a18",
+          "tag": "rand_core-0.6.4"
+        }
+      }
+    },
+    {
+      "component": {
+        "type": "git",
+        "git": {
+          "repositoryUrl": "https://github.com/rust-random/getrandom.git",
+          "commitHash": "ce4144b2c16fe1422037c93e267e6a52336e0834",
+          "tag": "v0.2.16"
+        }
+      }
+    }
+  ],
+  "Version": 1
+}
