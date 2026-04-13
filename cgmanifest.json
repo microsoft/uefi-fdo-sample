@@ -69,6 +69,16 @@
           "tag": "v0.2.16"
         }
       }
+    },
+    {
+      "component": {
+        "type": "git",
+        "git": {
+          "repositoryUrl": "https://github.com/microsoft/vcpkg.git",
+          "commitHash": "3508985146f1b1d248c67ead13f8f54be5b4f5da",
+          "tag": "v2024.08.23"
+        }
+      }
     }
   ],
   "Version": 1
