@@ -69,6 +69,66 @@
           "tag": "v0.2.16"
         }
       }
+    },
+    {
+      "component": {
+        "type": "git",
+        "git": {
+          "repositoryUrl": "https://github.com/tianocore/edk2.git",
+          "commitHash": "46548b1adac82211d8d11da12dd914f41e7aa775",
+          "tag": "edk2-stable202511"
+        }
+      }
+    },
+    {
+      "component": {
+        "type": "git",
+        "git": {
+          "repositoryUrl": "https://github.com/openssl/openssl.git",
+          "commitHash": "aea7aaf2abb04789f5868cbabec406ea43aa84bf",
+          "tag": "openssl-3.5.1"
+        }
+      }
+    },
+    {
+      "component": {
+        "type": "git",
+        "git": {
+          "repositoryUrl": "https://github.com/kkos/oniguruma.git",
+          "commitHash": "4ef89209a239c1aea328cf13c05a2807e5c146d1",
+          "tag": "v6.9.10"
+        }
+      }
+    },
+    {
+      "component": {
+        "type": "git",
+        "git": {
+          "repositoryUrl": "https://github.com/google/brotli.git",
+          "commitHash": "e230f474b87134e8c6c85b630084c612057f253e",
+          "tag": ""
+        }
+      }
+    },
+    {
+      "component": {
+        "type": "git",
+        "git": {
+          "repositoryUrl": "https://github.com/MIPI-Alliance/public-mipi-sys-t.git",
+          "commitHash": "370b5944c046bab043dd8b133727b2135af7747a",
+          "tag": "v1.1+edk2"
+        }
+      }
+    },
+    {
+      "component": {
+        "type": "git",
+        "git": {
+          "repositoryUrl": "https://github.com/DMTF/libspdm.git",
+          "commitHash": "98ef964e1e9a0c39c7efb67143d3a13a819432e0",
+          "tag": "3.6.0"
+        }
+      }
     }
   ],
   "Version": 1
