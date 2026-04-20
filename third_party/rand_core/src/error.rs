@@ -196,7 +196,7 @@ impl From<Error> for std::io::Error {
     #[inline]
     fn from(error: Error) -> Self {
         if let Some(code) = error.raw_os_error() {
-            std::io::Error::from_raw_os_error(code.try_into().unwrap_or(usize::MAX))
+            std::io::Error::from_raw_os_error(code)
         } else {
             std::io::Error::new(std::io::ErrorKind::Other, error)
         }
