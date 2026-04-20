@@ -10,7 +10,7 @@
 
 use core::fmt;
 use core::num::NonZeroU32;
-use core::convert::TryInto;
+use core::convert::TryFrom;
 
 #[cfg(feature = "std")] use std::boxed::Box;
 
@@ -93,7 +93,9 @@ impl Error {
             }
         }
         match self.code() {
-            Some(code) if u32::from(code) < Self::INTERNAL_START => Some((u32::from(code) as i32).try_into().unwrap_or(usize::MAX)),
+            Some(code) if u32::from(code) < Self::INTERNAL_START => {
+                usize::try_from(u32::from(code)).ok()
+            }
             _ => None,
         }
     }
