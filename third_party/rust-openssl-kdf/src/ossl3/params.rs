@@ -5,7 +5,7 @@ use std::fmt;
 use std::mem;
 use std::ptr;
 
-use libc::*;
+use core::ffi::{c_char, c_int, c_void};
 
 use super::utils::cvt_p;
 use crate::KdfError;

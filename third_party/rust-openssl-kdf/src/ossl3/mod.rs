@@ -1,6 +1,16 @@
 use std::ffi::{CStr, CString};
 
-use libc::c_char;
+use core::ffi::c_char;
+#[allow(non_camel_case_types)]
+pub type size_t = core::primitive::usize;
+
+#[allow(non_camel_case_types)]
+#[cfg(target_pointer_width = "64")]
+pub type time_t = core::primitive::i64;
+
+#[allow(non_camel_case_types)]
+#[cfg(target_pointer_width = "32")]
+pub type time_t = core::primitive::i32;
 
 use crate::{KdfArgument, KdfError};
 

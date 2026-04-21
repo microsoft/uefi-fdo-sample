@@ -107,7 +107,6 @@ pub fn perform_kdf<'a>(
             None => unreachable!(),
         }
     }
-
     if let Some(result) = last_result {
         result
     } else {
@@ -148,3 +147,32 @@ const AVAILABLE_IMPLEMENTATIONS: &[&Implementation] = &[
 
 #[cfg(test)]
 mod test;
+
+#[no_mangle]
+pub static _gPcd_FixedAtBuild_PcdVerifyNodeInList: bool = false;
+
+#[no_mangle]
+pub static _gPcd_FixedAtBuild_PcdMaximumLinkedListLength: bool = false;
+
+#[no_mangle]
+pub static _gPcd_FixedAtBuild_PcdMaximumAsciiStringLength: bool = false;
+
+#[no_mangle]
+pub static _gPcd_FixedAtBuild_PcdMaximumUnicodeStringLength: bool = false;
+
+
+pub struct UefiGuid {
+    id1: u32,
+    id2: u16,
+    id3: u16,
+    id4: [u8;8],	
+}
+
+#[no_mangle]
+pub static gEfiRngAlgorithmSp80090Ctr256Guid: UefiGuid = UefiGuid {
+    id1: 0x44f0de6e,
+    id2: 0x4d8c,
+    id3: 0x4045,
+    id4: [0xa8, 0xc7, 0x4d, 0xd1, 0x68, 0x85, 0x6b, 0x9e],
+};
+

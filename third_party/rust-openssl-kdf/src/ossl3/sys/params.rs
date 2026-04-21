@@ -1,6 +1,7 @@
 #![allow(unused)]
 
-use libc::*;
+use core::ffi::{c_long, c_int, c_ulong, c_uint, c_void, c_char};
+use crate::ossl3::{size_t, time_t};
 use openssl_sys::BIGNUM;
 
 #[derive(Debug)]

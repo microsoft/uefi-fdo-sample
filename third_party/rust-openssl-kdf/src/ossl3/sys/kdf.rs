@@ -1,8 +1,9 @@
 #![allow(unused, non_camel_case_types)]
 
-use libc::*;
 
+use core::ffi::{c_int, c_char};
 use super::{OSSL_LIB_CTX, OSSL_PARAM};
+use crate::ossl3::size_t;
 
 pub enum EVP_KDF {}
 pub enum EVP_KDF_CTX {}
