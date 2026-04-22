@@ -43,8 +43,8 @@
   },
   "vcpkg": {
     "upstream": "https://github.com/microsoft/vcpkg",
-    "tag": "v2024.08.23",
-    "commit": "3508985146f1b1d248c67ead13f8f54be5b4f5da",
-    "date": "2024-08-23"
+    "tag": "v2026.03.18",
+    "commit": "c3867e714dd3a51c272826eea77267876517ed99",
+    "date": "2026-03-18"
   }
 }
