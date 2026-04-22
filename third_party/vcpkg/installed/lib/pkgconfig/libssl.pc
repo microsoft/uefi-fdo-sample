@@ -7,6 +7,6 @@ Name: OpenSSL-libssl
 Description: Secure Sockets Layer and cryptography libraries
 
 
-Libs: "-L${libdir}" -lssl
+Libs: -L${libdir} -lssl
 Requires: libcrypto
-Cflags: -I"${includedir}"
+Cflags: -I${includedir}
