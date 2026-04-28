@@ -35,9 +35,9 @@ pub fn create_dir(path: &str) -> FileSystemResult<()> {
     let path: CString16 = CString16::try_from(path).unwrap();
     let fs: ScopedProtocol<SimpleFileSystem> = find_simple_file_system();
     let mut fs = FileSystem::new(fs);
-    let _ = fs.create_dir(path.as_ref());
+    let result = fs.create_dir(path.as_ref());
     drop(fs);
-    Ok(())
+    result
 }
 
 ///This function reads content of a file.
@@ -75,7 +75,7 @@ pub fn remove_file(path: &str) -> FileSystemResult<()> {
     let path: CString16 = CString16::try_from(path).unwrap();
     let fs: ScopedProtocol<SimpleFileSystem> = find_simple_file_system();
     let mut fs = FileSystem::new(fs);
-    let _ = fs.remove_file(path.as_ref());
+    let result = fs.remove_file(path.as_ref());
     drop(fs);
-    Ok(())
+    return result;
 }
