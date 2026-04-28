@@ -7,6 +7,12 @@ members = [
     "uefi-raw",
     "uefi-std-example",
     "uefi-test-runner",
+	"data-formats",
+	"util",
+	"store",
+	"http-wrapper",
+	"manufacturing-client",
+	"client-linuxapp",
     "xtask",
 ]
 
@@ -29,6 +35,11 @@ uguid = "2.2.1"
 uefi = { path = "uefi" }
 uefi-macros = { path = "uefi-macros" }
 uefi-raw = { path = "uefi-raw" }
+openssl = { version = "0.10.77", path = "openssl" }
+openssl-sys = { version = "0.9.113", path = "openssl-sys" }
+getrandom = { version = "0.2.16", path = "getrandom" }
+rand_core = { version = "0.6.4", path = "rand_core" }
+
 
 # Enable optimization for xtask itself, not for its dependencies. This speeds up
 # OVMF prebuilt decompression without much increase in compilation time.

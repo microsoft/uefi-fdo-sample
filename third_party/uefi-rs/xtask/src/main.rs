@@ -178,11 +178,11 @@ fn run_vm_tests(opt: &QemuOpt) -> Result<()> {
         features.push(Feature::TestUnstable);
     }
 
-    // Build uefi-test-runner.
+    // Build manufacturing client
     let cargo = Cargo {
         action: CargoAction::Build,
         features,
-        packages: vec![Package::UefiTestRunner],
+		packages: vec![Package::FDOManufacturingClient],
         release: opt.build_mode.release,
         target: Some(*opt.target),
         warnings_as_errors: false,

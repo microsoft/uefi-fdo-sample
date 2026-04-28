@@ -9,10 +9,16 @@ use std::process::Command;
 #[derive(Clone, Copy, Debug)]
 pub enum Package {
     Uefi,
-    UefiApp,
+    //UefiApp,
     UefiMacros,
     UefiRaw,
-    UefiTestRunner,
+    //UefiTestRunner,
+	FDODataFormats,
+	FDOUtil,
+	FDOStore,
+	FDOHttpWrapper,	
+	FDOManufacturingClient,
+	FDOClientLinuxApp,
     Xtask,
 }
 
@@ -21,10 +27,16 @@ impl Package {
     fn name(self) -> &'static str {
         match self {
             Self::Uefi => "uefi",
-            Self::UefiApp => "uefi_app",
+            //Self::UefiApp => "uefi_app",
             Self::UefiMacros => "uefi-macros",
             Self::UefiRaw => "uefi-raw",
-            Self::UefiTestRunner => "uefi-test-runner",
+            //Self::UefiTestRunner => "uefi-test-runner",
+			Self::FDODataFormats => "fdo-data-formats",
+			Self::FDOUtil => "fdo-util",
+			Self::FDOStore => "fdo-store",
+			Self::FDOHttpWrapper => "fdo-http-wrapper",
+			Self::FDOManufacturingClient => "fdo-manufacturing-client",
+			Self::FDOClientLinuxApp => "fdo-client-linuxapp",
             Self::Xtask => "xtask",
         }
     }
@@ -38,10 +50,16 @@ impl Package {
     pub fn all_except_xtask() -> Vec<Package> {
         vec![
             Self::Uefi,
-            Self::UefiApp,
-            Self::UefiMacros,
+            //Self::UefiApp,
+			Self::UefiMacros,
             Self::UefiRaw,
-            Self::UefiTestRunner,
+            //Self::UefiTestRunner,
+			Self::FDODataFormats,
+			Self::FDOUtil,
+			Self::FDOStore,
+			Self::FDOHttpWrapper,
+			Self::FDOManufacturingClient,
+			Self::FDOClientLinuxApp,
         ]
     }
 }
@@ -98,7 +116,7 @@ impl Feature {
                 Self::PanicHandler,
                 Self::Qemu,
             ],
-            Package::UefiTestRunner => {
+            /*Package::UefiTestRunner => {
                 vec![
                     Self::DebugSupport,
                     Self::MultiProcessor,
@@ -107,7 +125,7 @@ impl Feature {
                     Self::TpmV1,
                     Self::TpmV2,
                 ]
-            }
+            }*/
             _ => vec![],
         }
     }

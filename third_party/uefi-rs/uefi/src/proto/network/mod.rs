@@ -17,7 +17,8 @@
 //! [`Ipv4Addr`]: core::net::Ipv4Addr
 //! [`Ipv6Addr`]: core::net::Ipv6Addr
 
-pub mod http;
+///Supported network protocols
+pub mod http2;
 pub mod ip4config2;
 pub mod pxe;
 pub mod snp;
