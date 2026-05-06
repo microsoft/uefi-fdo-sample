@@ -1,11 +1,11 @@
-use serde_tuple::{Deserialize_tuple, Serialize_tuple};
+use serde_tuple::{Deserialize, Serialize};
 
 use crate::{
     constants::{ErrorCode, MessageType},
     messages::{ClientMessage, EncryptionRequirement, Message, ServerMessage},
 };
 
-#[derive(Debug, Serialize_tuple, Deserialize_tuple)]
+#[derive(Debug, Serialize, Deserialize)]
 pub struct ErrorMessage {
     error_code: ErrorCode,
     previous_message_type: MessageType,

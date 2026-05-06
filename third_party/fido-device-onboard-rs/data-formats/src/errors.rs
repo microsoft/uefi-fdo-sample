@@ -69,8 +69,8 @@ pub enum Error {
     AddrError(#[from] std::net::AddrParseError),
     #[error("Unsupported version structure encountered. Version: {0:?}")]
     UnsupportedVersion(Option<crate::constants::ProtocolVersion>),
-    #[error("TPM/TSS error: {0:?}")]
-    TssError(#[from] tss_esapi::Error),
     #[error("Empty data")]
     EmptyData,
+    #[error("HMAC computation failed: {0}")]
+    Hmac(String),
 }

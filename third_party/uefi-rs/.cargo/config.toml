@@ -1,2 +1,27 @@
 [alias]
 xtask = "run --package xtask --"
+
+[target.'cfg(all())']
+rustflags = [
+    # ---- existing UEFI filesystem switch -----------------------------
+    "--check-cfg", "cfg(uefi_filesystem)",
+    "--cfg",       "uefi_filesystem",
+
+    # ---- DIUN public-key verification --------------------------------
+    # Mutually-exclusive cfg flags (the code in
+    # manufacturing-client/src/main_v3.rs::select_diun_pub_key_verification
+    # picks at most one). Exactly ONE of the three should be uncommented
+    # in any given build:
+    #
+    #   insecure_diun   -> dev/lab; accepts ANY DIUN cert chain.
+    #   diun_hash_pin   -> production; pin against a SHA-256/384 digest.
+    #   diun_root_certs -> production; verify against an X5Bag of roots.
+    #
+    "--check-cfg", "cfg(insecure_diun)",
+    "--check-cfg", "cfg(diun_hash_pin)",
+    "--check-cfg", "cfg(diun_root_certs)",
+
+    "--cfg",       "insecure_diun",      # DEV / LAB DEFAULT — remove for production
+    # "--cfg",     "diun_hash_pin",      # production: Hash(Hash) trust pin
+    # "--cfg",     "diun_root_certs",    # production: Certs(X5Bag) trust store
+]

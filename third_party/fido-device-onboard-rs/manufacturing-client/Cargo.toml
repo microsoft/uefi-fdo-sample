@@ -7,16 +7,17 @@ edition = "2018"
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 
 [dependencies]
-anyhow = "1"
+anyhow = {version = "1", default-features = false}
 clap = { version = "4.4", features = ["derive"] }
 hex = "0.4"
 log = "0.4"
-openssl = "0.10.72"
-tokio = { version = "1", features = ["full"] }
-rand = "0.8.4"
-tss-esapi = { version = "7.6", features = ["generate-bindings"] }
-regex = "1.11.1"
+openssl = { version = "0.10.77", path = "../openssl" }
+openssl-sys = { version = "0.9.113", path = "../openssl-sys" }
 
+rand = "0.8.4"
+regex = "1.11.1"
+uefi-raw = { path = "../uefi-raw" }
+uefi = { path = "../uefi", features = ["alloc", "global_allocator", "logger"] }
 fdo-data-formats = { path = "../data-formats", version = "0.5.5" }
 fdo-http-wrapper = { path = "../http-wrapper", version = "0.5.5", features = ["client"] }
 fdo-util = { path = "../util", version = "0.5.5" }

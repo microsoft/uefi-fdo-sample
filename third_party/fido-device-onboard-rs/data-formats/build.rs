@@ -2,6 +2,11 @@ use openssl_kdf::{supports_args, KdfArgument};
 
 #[allow(clippy::panic)]
 fn main() {
+	println!("cargo:rustc-link-search=native=c:\\dev\\lib");
+	println!("cargo:rustc-link-lib=static=StackCheckFailureHookLibNull");
+	println!("cargo:rustc-link-lib=static=StackCheckLib");
+	println!("cargo:rustc-link-lib=static=StackCheckLibNull");
+
     if std::env::var("CARGO_FEATURE_USE_NONINTEROPERABLE_KDF").is_err() {
         let test_args = &[
             &KdfArgument::Salt(&[]),

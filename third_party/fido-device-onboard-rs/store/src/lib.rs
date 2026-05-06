@@ -267,6 +267,7 @@ mod pg;
 mod sqlite;
 
 impl StoreConfig {
+/*
     pub fn initialize<OT, K, V, MKT>(&self) -> Result<Box<dyn Store<OT, K, V, MKT>>, StoreError>
     where
         OT: StoreOpenMode + 'static,
@@ -284,4 +285,5 @@ impl StoreConfig {
             StoreConfig::Postgres { server, url } => pg::initialize(server, url.clone()),
         }
     }
+*/
 }

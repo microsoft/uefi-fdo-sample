@@ -1,13 +1,11 @@
 use std::collections::HashSet;
 use std::convert::TryInto;
 use std::fs::{self, File};
-use std::io;
 use std::marker::PhantomData;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
 
 use async_trait::async_trait;
-use xattr::FileExt;
 
 use fdo_data_formats::Serializable;
 
@@ -16,6 +14,7 @@ use crate::{FilterType, MetadataLocalKey, MetadataValue, ValueIter};
 use super::Store;
 use super::StoreError;
 
+/*
 pub(super) fn initialize<OT, K, V, MKT>(
     path: &Path,
 ) -> Result<Box<dyn Store<OT, K, V, MKT>>, StoreError>
@@ -49,7 +48,7 @@ where
         directory: canonicalized_directory,
     }))
 }
-
+*/
 #[derive(Debug)]
 struct DirectoryStore<K, V> {
     phantom_k: PhantomData<K>,
@@ -62,12 +61,15 @@ impl<K, V> DirectoryStore<K, V>
 where
     K: std::string::ToString,
 {
+/*
     fn get_path(&self, key: &K) -> PathBuf {
         self.directory.join(key.to_string().replace('/', "_slash_"))
     }
+*/
 }
 
 // TODO(runcom): fix this to use time::Duration and time
+/*
 fn ttl_from_disk(ttl: &[u8]) -> Result<SystemTime, StoreError> {
     if ttl.len() != 8 {
         return Err(StoreError::Unspecified(format!(
@@ -78,7 +80,7 @@ fn ttl_from_disk(ttl: &[u8]) -> Result<SystemTime, StoreError> {
     let ttl = Duration::from_secs(ttl);
     Ok(SystemTime::UNIX_EPOCH + ttl)
 }
-
+*/
 pub struct DirectoryStoreFilterType {
     directory: PathBuf,
     neqs: Vec<(String, Vec<u8>)>,
@@ -88,7 +90,7 @@ pub struct DirectoryStoreFilterType {
 fn format_xattr(key: &str) -> String {
     format!("user.{key}")
 }
-
+/*
 #[async_trait]
 impl<V, MKT> FilterType<V, MKT> for DirectoryStoreFilterType
 where
@@ -424,3 +426,4 @@ where
         Ok(())
     }
 }
+*/

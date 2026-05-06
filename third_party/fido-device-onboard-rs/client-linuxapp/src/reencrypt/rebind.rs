@@ -1,9 +1,6 @@
-use std::{io::Write, process::Command};
-
 use anyhow::{anyhow, bail, Context, Result};
-use libcryptsetup_rs::CryptDevice;
 use secrecy::{ExposeSecret, Secret};
-
+/*
 fn get_clevis_token(dev: &mut CryptDevice) -> Result<u32> {
     let mut clevis_token = None;
     let mut handle = dev.token_handle();
@@ -199,3 +196,4 @@ pub(crate) fn rebind_clevis(
 
     Ok(())
 }
+*/

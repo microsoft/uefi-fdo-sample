@@ -3,8 +3,6 @@ use std::str::FromStr;
 
 use crate::{errors::Result, Error};
 
-use num_derive::FromPrimitive;
-use num_traits::FromPrimitive;
 use openssl::hash::MessageDigest;
 use serde_repr::{Deserialize_repr, Serialize_repr};
 
@@ -129,6 +127,7 @@ pub enum PublicKeyType {
     RsaPss = 6,
     SECP256R1 = 10,
     SECP384R1 = 11,
+	KEY_NULL = 255,
 }
 
 #[derive(Debug, Clone, Copy, Serialize_repr, Deserialize_repr)]
@@ -347,7 +346,7 @@ impl RendezvousProtocolValue {
     }
 }
 
-#[derive(Debug, Clone, Copy, Serialize_repr, Deserialize_repr, FromPrimitive, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, Serialize_repr, Deserialize_repr, PartialEq, Eq)]
 #[repr(u8)]
 #[non_exhaustive]
 pub enum MessageType {
@@ -394,6 +393,7 @@ pub enum MessageType {
     Error = 255,
 }
 
+#[cfg(target_os = "linux")]
 impl TryFrom<u8> for MessageType {
     type Error = ();
 

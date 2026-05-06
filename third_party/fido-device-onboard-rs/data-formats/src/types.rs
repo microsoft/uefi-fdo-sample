@@ -1687,7 +1687,7 @@ where
     })
 }
 
-type COSEHeaderMapType = std::collections::HashMap<i64, serde_cbor::Value>;
+type COSEHeaderMapType = hashbrown::HashMap<i64, serde_cbor::Value>;
 
 #[derive(Debug, Clone)]
 pub struct COSEHeaderMap(COSEHeaderMapType);
@@ -1705,7 +1705,7 @@ impl From<COSEHeaderMap> for aws_nitro_enclaves_cose::header_map::HeaderMap {
 impl COSEHeaderMap {
     #[allow(clippy::new_without_default)]
     pub fn new() -> Self {
-        COSEHeaderMap(std::collections::HashMap::new())
+        COSEHeaderMap(hashbrown::HashMap::new())
     }
 
     pub fn insert<T>(&mut self, key: HeaderKeys, value: &T) -> Result<(), Error>

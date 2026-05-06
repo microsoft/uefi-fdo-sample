@@ -12,11 +12,11 @@ pub mod server;
 pub mod client;
 
 pub fn init_logging() {
-    let filter = std::env::var("LOG_LEVEL").unwrap_or_else(|_| "info".to_string());
+  /*let filter = std::env::var("LOG_LEVEL").unwrap_or_else(|_| "info".to_string());
     pretty_env_logger::formatted_timed_builder()
         .filter_level(log::LevelFilter::Info)
         .parse_filters(&filter)
-        .init();
+        .init();*/
 }
 
 #[derive(Debug, Serialize, Deserialize)]
