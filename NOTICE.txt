@@ -1018,7 +1018,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 
 ----------------------------------------------------------------------------------
-vcpkg v2024.08.23 (MIT)
+vcpkg v2026.03.18 (MIT)
 
 MIT License
 
