@@ -180,7 +180,7 @@ fn clear_ca_cert_variable() -> Result<()> {
     runtime::set_variable(
         EFI_CACERT_VARNAME,
         EFI_TLS_CA_CERTIFICATE_VARIABLE_GUID,
-        CACERT_VARATTR,
+        runtime::VariableAttributes::empty(),
         &[],
     )
     .map_err(|e| anyhow!("failed to clear TlsCaCertificate variable: {e:?}"))?;
