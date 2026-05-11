@@ -19,17 +19,24 @@ use uefi::{cstr16, guid, runtime, CStr16};
 use uefi::runtime::{VariableAttributes, VariableVendor};
 
 #[cfg(not(uefi_filesystem))]
-const ONBOARD_DEVINFO_GUID: &VariableVendor =
+pub const ONBOARD_DEVINFO_GUID: &VariableVendor =
     &VariableVendor(guid!("d5860f66-c17f-11f0-91d9-00155d901004"));
 #[cfg(not(uefi_filesystem))]
-const ONBOARD_DEVINFO_VAR: &CStr16 = cstr16!("OnboardDevInfo");
+pub const ONBOARD_DEVINFO_VAR: &CStr16 = cstr16!("OnboardDevInfo");
 #[cfg(not(uefi_filesystem))]
-const ONBOARD_DEVINFO_VARATTR: VariableAttributes = VariableAttributes::BOOTSERVICE_ACCESS;
+pub const ONBOARD_DEVINFO_VARATTR: VariableAttributes = VariableAttributes::NON_VOLATILE
+                                   .union(VariableAttributes::BOOTSERVICE_ACCESS)
+                                   .union(VariableAttributes::RUNTIME_ACCESS);
 
 pub fn find() -> Option<Result<Box<dyn UsableDeviceCredentialLocation>>> {
     let device_credential_locations: &[Box<dyn DeviceCredentialLocation>] = &[
-        Box::new(FileSystemPath {
+        #[cfg(uefi_filesystem)]
+        Box::new(DeviceCredentialBackend {
             path: "\\fdo_config\\device-credentials".to_string(),
+            deactivation_method: DeactivationMethod::Deactivate,
+        }),
+        #[cfg(not(uefi_filesystem))]
+        Box::new(DeviceCredentialBackend {
             deactivation_method: DeactivationMethod::Deactivate,
         }),
     ];
@@ -60,12 +67,13 @@ pub trait UsableDeviceCredentialLocation: DeviceCredentialLocation {
 }
 
 #[derive(Debug, Clone)]
-struct FileSystemPath {
+struct DeviceCredentialBackend {
+    #[cfg(uefi_filesystem)]
     path: String,
     deactivation_method: DeactivationMethod,
 }
 
-impl DeviceCredentialLocation for FileSystemPath {
+impl DeviceCredentialLocation for DeviceCredentialBackend {
     fn resolve(&self) -> Option<Result<Box<dyn UsableDeviceCredentialLocation>>> {
         // Only "resolve" if the credential source actually exists.
 
@@ -89,7 +97,7 @@ impl DeviceCredentialLocation for FileSystemPath {
     }
 }
 
-impl UsableDeviceCredentialLocation for FileSystemPath {
+impl UsableDeviceCredentialLocation for DeviceCredentialBackend {
     fn read(&self) -> Result<Box<dyn DeviceCredential>> {
         let contents = self.load_raw()?;
 
@@ -132,7 +140,7 @@ impl UsableDeviceCredentialLocation for FileSystemPath {
     }
 }
 
-impl FileSystemPath {
+impl DeviceCredentialBackend {
     fn source_desc(&self) -> String {
         #[cfg(uefi_filesystem)]
         {

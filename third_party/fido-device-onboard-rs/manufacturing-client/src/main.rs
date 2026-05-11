@@ -36,12 +36,11 @@ use anyhow::{anyhow, bail, Context, Result};
 use log::info;
 
 use uefi::{
-    boot, cstr16, guid,
+    boot,
     prelude::*,
     proto::tcg::tpm2_x64_bindings::*,
     runtime,
-    runtime::{VariableAttributes, VariableVendor},
-    table, CStr16, Char16,
+    table, Char16,
 };
 use uefi_raw::Status;
 
@@ -72,7 +71,10 @@ use openssl::{
 };
 
 use fdo_util::{device_credential_locations, device_identification};
-
+#[cfg(not(uefi_filesystem))]
+use fdo_util::device_credential_locations::{
+    ONBOARD_DEVINFO_GUID, ONBOARD_DEVINFO_VAR, ONBOARD_DEVINFO_VARATTR,
+};
 // =============================================================================
 // EDK II FFI helpers
 // =============================================================================
@@ -160,12 +162,6 @@ extern "C" {
 // Constants
 // =============================================================================
 
-const ONBOARD_DEV_INFO_GUID: &VariableVendor =
-    &VariableVendor(guid!("d5860f66-c17f-11f0-91d9-00155d901004"));
-const ONBOARD_DEV_INFO_VAR: &CStr16 = cstr16!("OnboardDevInfo");
-const ONBOARD_DEV_INFO_ATTRS: VariableAttributes = VariableAttributes::NON_VOLATILE
-    .union(VariableAttributes::BOOTSERVICE_ACCESS)
-    .union(VariableAttributes::RUNTIME_ACCESS);
 
 #[cfg(uefi_filesystem)]
 const DEVICE_CREDENTIAL_FILESYSTEM_PATH: &str = "\\fdo_config\\device-credentials";
@@ -696,7 +692,7 @@ impl KeyReference {
 
         let session = pw_session();
         let in_sensitive = TPM2B_SENSITIVE_CREATE {
-            size: 0,
+            size: 4,
             sensitive: TPMS_SENSITIVE_CREATE {
                 userAuth: TPM2B_AUTH { size: 0, buffer: [0; 64] },
                 data: TPM2B_SENSITIVE_DATA { size: 0, buffer: [0; 128] },
@@ -830,12 +826,30 @@ impl KeyReference {
         #[cfg(not(uefi_filesystem))]
         let default_types: &[KeyStorageType] = &[KeyStorageType::Tpm];
 
-        let allowed: &[KeyStorageType] = match allowed_storage_types {
+        // Intersect server policy with what this build supports.
+        // - If the server didn't specify, fall back to `default_types`.
+        // - If the server did specify, keep only the entries that are also in
+        //   `default_types`, so the local cfg is authoritative about which
+        //   backend(s) this binary will actually use.
+        let allowed_owned: Vec<KeyStorageType> = match allowed_storage_types {
             Some([]) => bail!("No key storage types allowed"),
-            Some(t) => t,
-            None => default_types,
+            Some(server) => server
+                .iter()
+                .copied()
+                .filter(|t| default_types.contains(t))
+                .collect(),
+            None => default_types.to_vec(),
         };
 
+        if allowed_owned.is_empty() {
+            bail!(
+                "Server-allowed storage {:?} not supported by this build (supports {:?})",
+                allowed_storage_types,
+                default_types,
+            );
+        }
+
+        let allowed: &[KeyStorageType] = &allowed_owned;
         for key_storage_type in allowed {
             match *key_storage_type {
                 KeyStorageType::Tpm => {
@@ -1001,9 +1015,9 @@ impl KeyReference {
         #[cfg(not(uefi_filesystem))]
         {
             runtime::set_variable(
-                ONBOARD_DEV_INFO_VAR,
-                ONBOARD_DEV_INFO_GUID,
-                ONBOARD_DEV_INFO_ATTRS,
+                ONBOARD_DEVINFO_VAR,
+                ONBOARD_DEVINFO_GUID,
+                ONBOARD_DEVINFO_VARATTR,
                 cred_bytes.as_slice(),
             )
             .map_err(|e| anyhow!("Failed to set OnboardDevInfo variable: {e:?}"))?;

@@ -157,7 +157,7 @@ fn get_semi_tpm_primary() -> Result<TPM_HANDLE> {
 
     let session = pw_session();
     let in_sensitive = TPM2B_SENSITIVE_CREATE {
-        size: 0,
+        size: 4,
         sensitive: TPMS_SENSITIVE_CREATE {
             userAuth: TPM2B_AUTH { size: 0, buffer: [0; 64] },
             data: TPM2B_SENSITIVE_DATA { size: 0, buffer: [0; 128] },

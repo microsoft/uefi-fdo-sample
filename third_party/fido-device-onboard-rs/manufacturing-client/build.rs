@@ -1,6 +1,4 @@
 fn main() {
-    println!("cargo:rustc-check-cfg=cfg(uefi_filesystem)");
-    println!("cargo:rustc-cfg=uefi_filesystem");
 	println!("cargo:rustc-link-search=native=c:\\dev\\lib");
 	println!("cargo:rustc-link-lib=static=BaseLib");
 	println!("cargo:rustc-link-lib=static=BaseMemoryLib");
