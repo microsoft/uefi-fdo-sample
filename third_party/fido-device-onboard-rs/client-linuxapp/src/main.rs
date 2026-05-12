@@ -1546,8 +1546,7 @@ fn real_main() -> Result<()> {
 	/*info!("Booting OS image");
     unsafe {
         if (Status::SUCCESS != StartProvisionOS()) {
-		    info!("Failed to start provision os");
-		    return uefi::Status(1);
+		    bail!("Failed to start provision os");
 		}
     }*/
 
