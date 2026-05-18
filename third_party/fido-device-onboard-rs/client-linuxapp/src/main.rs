@@ -57,6 +57,7 @@ use fdo_data_formats::{
 use fdo_http_wrapper::client::{RequestResult, ServiceClient};
 use fdo_util::device_credential_locations;
 use fdo_util::device_credential_locations::UsableDeviceCredentialLocation;
+use core::ffi::c_void;
 
 mod reencrypt;
 mod serviceinfo;
@@ -68,21 +69,43 @@ mod serviceinfo;
 
 extern "C" {
     pub fn BaseRngLibConstructor() -> Status;
+
     pub fn UefiBootServicesTableLibConstructor(
         ImageHandle: Handle,
         SystemTable: *mut uefi_raw::table::system::SystemTable,
     ) -> Status;
+
     pub fn UefiRuntimeServicesTableLibConstructor(
         ImageHandle: Handle,
         SystemTable: *mut uefi_raw::table::system::SystemTable,
     ) -> Status;
+
+    pub fn DpcLibConstructor(
+        ImageHandle: Handle,
+        SystemTable: *mut uefi_raw::table::system::SystemTable,
+    ) -> Status;
+
     pub fn OpensslLibConstructor() -> Status;
-    pub fn RunHttpDownload(buf: *const Char16, file_type: u32) -> Status;
-    pub fn StartProvisionOS() -> Status;
+
+    pub fn HttpBootFetchToAllocatedBuffer(
+        url: *const u16,
+        max_image_size: usize,
+        buffer: *mut *mut c_void,
+        buffer_size: *mut usize,
+        page_count: *mut usize,
+    ) -> Status;
+
+    pub fn HttpBootBootIsoFromBuffer(
+        image_buffer: *mut c_void,
+        image_size: usize,
+        bootloader_path: *const u16, // NULL => default
+    ) -> Status;
+
 }
 
-/// `RunHttpDownload(file_type)` selector for the provision-OS image.
-const FT_PROVISION_OS: u32 = 0;
+static mut G_IMAGE_BUFFER: *mut c_void = core::ptr::null_mut();
+static mut G_IMAGE_SIZE: usize = 0;
+static mut G_IMAGE_PAGES: usize = 0;
 
 // =============================================================================
 // Constants
@@ -92,7 +115,8 @@ const FT_PROVISION_OS: u32 = 0;
 const DEVICE_ONBOARDING_EXECUTED_MARKER_FILE: &str =
     "\\fdo_config\\device_onboarding_performed";
 
-const PROVISION_OS_FILENAME: &str = "provision-os.iso";
+const PROVISION_OS_HTTPS_SERVER: &str = "https://invalid.server.com"";
+const PROVISION_OS_FILENAME: &str = "/provision-os.iso";
 
 // Marker (when `uefi_filesystem` is OFF) lives as a UEFI variable.
 const ONBOARDING_PERFORMED_GUID: &VariableVendor =
@@ -136,6 +160,10 @@ const FDO_ONBOARD_SERVER_SIGNATURE_LIST_SIZE: usize = 16 + 4 + 4 + 4 + 16 + FDO_
 
 const TOTAL_SIZE: usize =
     FDO_SERVER_SIGNATURE_LIST_SIZE + HTTPS_SERVER_SIGNATURE_LIST_SIZE + FDO_ONBOARD_SERVER_SIGNATURE_LIST_SIZE;
+
+fn provision_os_url() -> String {
+    format!("{PROVISION_OS_HTTPS_SERVER}{PROVISION_OS_FILENAME}")
+}
 
 fn ca_cert_blob_is_unprovisioned(blob: &[u8]) -> bool {
     blob.iter().all(|&b| b == 0)
@@ -1303,11 +1331,35 @@ fn perform_to2(
     // Doing platform-specific post-onboarding work (the OS image download).
     // Enable the code below to download a OS image when necessary.
     /*info!("Downloading provision OS image");
-    let filename = CString16::try_from(PROVISION_OS_FILENAME)
-        .map_err(|e| anyhow!("Cannot encode {PROVISION_OS_FILENAME} as CString16: {e:?}"))?;
-    let s = unsafe { RunHttpDownload(filename.as_ptr(), FT_PROVISION_OS) };
-    if s != Status::SUCCESS {
-        bail!("RunHttpDownload({PROVISION_OS_FILENAME}) failed: {s:?}");
+    let url_string = provision_os_url();
+    let url = CString16::try_from(url_string.as_str())
+        .map_err(|e| anyhow!("Cannot encode {url_string} as CString16: {e:?}"))?;
+
+    let mut image_buffer: *mut c_void = ptr::null_mut();
+    let mut image_size: usize = 0;
+    let mut image_pages: usize = 0;
+
+    let fetch_status = unsafe {
+        HttpBootFetchToAllocatedBuffer(
+            url.as_ptr() as *const u16,
+            0, // 0 => use HTTP_BOOT_FETCH_DEFAULT_MAX_SIZE
+            &mut image_buffer,
+            &mut image_size,
+            &mut image_pages,
+        )
+    };
+
+    if fetch_status != Status::SUCCESS {
+        bail!(
+            "HttpBootFetchToAllocatedBuffer({url_string}) failed: {:?}",
+            fetch_status
+        );
+    }
+
+    unsafe {
+        G_IMAGE_BUFFER = image_buffer;
+        G_IMAGE_SIZE = image_size;
+        G_IMAGE_PAGES = image_pages;
     }
     info!("Completed provision OS image download");*/
 
@@ -1371,6 +1423,12 @@ fn real_main() -> Result<()> {
         if s != Status::SUCCESS {
             bail!("UefiRuntimeServicesTableLibConstructor failed: {s:?}");
         }
+
+        let s = DpcLibConstructor(imagehdl, st.as_ptr());
+        if s != Status::SUCCESS {
+            bail!("DxeDpcLibConstructor failed: {s:?} (DpcDxe driver missing on this platform)");
+        }
+
         let s = OpensslLibConstructor();
         if s != Status::SUCCESS {
             bail!("OpensslLibConstructor failed: {s:?}");
@@ -1544,10 +1602,34 @@ fn real_main() -> Result<()> {
 
 	//Enable the following booting OS image code when necessary	
 	/*info!("Booting OS image");
+    let boot_status = unsafe {
+        HttpBootBootIsoFromBuffer(
+            G_IMAGE_BUFFER,
+            G_IMAGE_SIZE,
+            ptr::null(), // use default bootloader path: \EFI\BOOT\BOOTX64.EFI
+        )
+    };
+
+    // If boot succeeds, firmware typically transfers control and does not return.
+    // If it returns, it is a failure path, so free the buffer.
     unsafe {
-        if (Status::SUCCESS != StartProvisionOS()) {
-		    bail!("Failed to start provision os");
-		}
+        if !G_IMAGE_BUFFER.is_null() {
+
+            let nn = NonNull::new(G_IMAGE_BUFFER as *mut u8)
+                .expect("G_IMAGE_BUFFER non-null check above must hold");
+
+            if let Err(e) = boot::free_pages(nn, G_IMAGE_PAGES) {
+                bail!("free_pages failed: {:?}", e.status());
+            }
+
+            G_IMAGE_BUFFER = core::ptr::null_mut();
+            G_IMAGE_SIZE = 0;
+            G_IMAGE_PAGES = 0;
+        }
+    }
+
+    if boot_status != Status::SUCCESS {
+        bail!("HttpBootBootIsoFromBuffer failed: {:?}", boot_status);
     }*/
 
     // Act on reboot_si_required.
