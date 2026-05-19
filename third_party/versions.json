@@ -41,6 +41,12 @@
     "commit": "ce4144b2c16fe1422037c93e267e6a52336e0834",
     "date": "2025-04-22"
   },
+  "edk2": {
+    "upstream": "https://github.com/tianocore/edk2.git",
+    "tag": "edk2-stable202511",
+    "commit": "46548b1adac82211d8d11da12dd914f41e7aa775",
+    "date": "2025-11-21"
+  },
   "vcpkg": {
     "upstream": "https://github.com/microsoft/vcpkg",
     "tag": "v2026.03.18",
