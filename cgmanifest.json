@@ -45,7 +45,7 @@
         "type": "git",
         "git": {
           "repositoryUrl": "https://github.com/rust-openssl/rust-openssl.git",
-          "commitHash": "78efb65c7866c46a18298384efe06eb05f07c9b8",
+          "commitHash": "29d993ffaad363b2bfae80434d57d428ef25484d",
           "tag": "v0.1.1"
         }
       }
