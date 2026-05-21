@@ -2,6 +2,7 @@
   This library is used by other modules to send TPM2 command.
 
 Copyright (c) 2013 - 2024, Intel Corporation. All rights reserved. <BR>
+Copyright (c) Microsoft Corporation. <BR>
 SPDX-License-Identifier: BSD-2-Clause-Patent
 
 **/
@@ -1185,4 +1186,162 @@ Tpm2PcrReadForActiveBank (
   OUT     TPML_DIGEST  *HashList
   );
 
+/**
+  This command creates an object that can be loaded into a TPM using TPM2_Load()
+
+  @param[in] ParentHandle      Handle of parent for new object.
+  @param[in] AuthSession       Auth Session context
+  @param[in] inSensitive       The sensitive data
+  @param[in] inPublic          The public template
+  @param[in] outsideInfo       Data that will be included in the creation data
+  @param[in] creationPCR       PCR that will be used in creation data
+  @param[out] OutPrivate       The private portion of the object
+  @param[out] OutPublic        The public portion of the created object
+  @param[out] CreationData     Contains a TPMS_CREATION_DATA
+  @param[out] CreationHash     Digest of creationData.creationData using nameAlg of outPublic
+  @param[out] CreationTicket   Ticket used by TPM2_CertifyCreation() to validate that the creation data was produced by the TPM
+  @retval EFI_SUCCESS          Operation completed successfully.
+  @retval EFI_DEVICE_ERROR     Unexpected device behavior.
+  @retval EFI_UNSUPPORTED      Unsupported parameter.
+**/
+EFI_STATUS
+EFIAPI
+Tpm2Create(
+  IN TPMI_DH_OBJECT           ParentHandle,
+  IN TPMS_AUTH_COMMAND       *AuthSession,
+  IN TPM2B_SENSITIVE_CREATE  *InSensitive,
+  IN TPM2B_PUBLIC            *InPublic,
+  IN TPM2B_DATA              *OutsideInfo,
+  IN TPML_PCR_SELECTION      *CreationPCR,
+  OUT TPM2B_PRIVATE          *OutPrivate,
+  OUT TPM2B_PUBLIC           *OutPublic,
+  OUT TPM2B_CREATION_DATA    *CreationData,
+  OUT TPM2B_DIGEST           *CreationHash,
+  OUT TPMT_TK_CREATION       *CreationTicket
+  );
+
+/**
+  This command is used to load objects into the TPM.
+
+  @param[in] ParentHandle      Handle of parent for new object.
+  @param[in] AuthSession       Auth Session context
+  @param[in] InPrivate         The private portion of the object
+  @param[in] InPublic          The public portion of the created object
+  @param[out] ObjectHandle     Handle of type TPM_HT_TRANSIENT for the loaded object 
+  @param[out] Name             Name of the loaded object 
+  @retval EFI_SUCCESS          Operation completed successfully.
+  @retval EFI_DEVICE_ERROR     Unexpected device behavior.
+  @retval EFI_UNSUPPORTED      Unsupported parameter.
+**/
+EFI_STATUS
+EFIAPI
+Tpm2Load(
+  IN TPMI_DH_OBJECT           ParentHandle,
+  IN TPMS_AUTH_COMMAND       *AuthSession,
+  IN TPM2B_PRIVATE           *InPrivate,
+  IN TPM2B_PUBLIC            *InPublic,
+  OUT TPM_HANDLE             *ObjectHandle,
+  OUT TPM2B_NAME             *Name
+  );
+ 
+ /**
+  This command creates a primary object.
+
+  @param[in] AuthHandle        TPM_RH_ENDORSEMENT, TPM_RH_OWNER, TPM_RH_PLATFORM+{PP}, or TPM_RH_NULL, or the associated firmware-limited or SVN-limited hierarchies
+  @param[in] AuthSession       Auth Session context
+  @param[in] inSensitive       The sensitive data
+  @param[in] inPublic          The public template
+  @param[in] outsideInfo       Data that will be included in the creation data
+  @param[in] creationPCR       PCR that will be used in creation data
+  @param[out] ObjectHandle     Handle of type TPM_HT_TRANSIENT for created primary object
+  @param[out] OutPublic        The public portion of the created object
+  @param[out] CreationData     Contains a TPMS_CREATION_DATA
+  @param[out] CreationHash     Digest of creationData.creationData using nameAlg of outPublic
+  @param[out] CreationTicket   Ticket used by TPM2_CertifyCreation() to validate that the creation data was produced by the TPM
+  @param[out] Name             The name of the created object
+  @retval EFI_SUCCESS          Operation completed successfully.
+  @retval EFI_DEVICE_ERROR     Unexpected device behavior.
+  @retval EFI_UNSUPPORTED      Unsupported parameter.
+**/
+EFI_STATUS
+EFIAPI
+Tpm2CreatePrimary(
+  IN TPMI_RH_HIERARCHY       AuthHandle,
+  IN TPMS_AUTH_COMMAND       *AuthSession,
+  IN TPM2B_SENSITIVE_CREATE  *InSensitive,
+  IN TPM2B_PUBLIC            *InPublic,
+  IN TPM2B_DATA              *OutsideInfo,
+  IN TPML_PCR_SELECTION      *CreationPCR,
+  OUT TPM_HANDLE             *ObjectHandle,
+  OUT TPM2B_PUBLIC           *OutPublic,
+  OUT TPM2B_CREATION_DATA    *CreationData,
+  OUT TPM2B_DIGEST           *CreationHash,
+  OUT TPMT_TK_CREATION       *CreationTicket,
+  OUT TPM2B_NAME             *Name
+  );
+
+/**
+  This command returns the data in a loaded Sealed Data Object.
+
+  @param[in]  ItemHandle       Handle of a loaded data object 
+  @param[in]  AuthSession      Auth Session context
+  @param[out] OutData          Unsealed data
+  @retval EFI_SUCCESS          Operation completed successfully.
+  @retval EFI_DEVICE_ERROR     Unexpected device behavior.
+  @retval EFI_UNSUPPORTED      Unsupported parameter.
+**/
+EFI_STATUS
+EFIAPI
+Tpm2Unseal(
+  IN TPMI_DH_OBJECT           ItemHandle,
+  IN TPMS_AUTH_COMMAND       *AuthSession,
+  OUT TPM2B_SENSITIVE_DATA   *OutData
+  );
+
+/**
+  This command is used to calculate HMAC .
+
+  @param[in] ObjectHandle      Handle of an object.
+  @param[in] AuthSession       Auth Session context
+  @param[in] Buffer            Data
+  @param[in] HashAlg           Hash algorithm
+  @param[out] OutHMAC          output Digest
+  @retval EFI_SUCCESS          Operation completed successfully.
+  @retval EFI_DEVICE_ERROR     Unexpected device behavior.
+  @retval EFI_UNSUPPORTED      Unsupported parameter.
+**/
+EFI_STATUS
+EFIAPI
+Tpm2HMAC(
+  IN TPMI_DH_OBJECT           ObjectHandle,
+  IN TPMS_AUTH_COMMAND       *AuthSession,
+  IN TPM2B_MAX_BUFFER        *InBuffer,
+  IN TPMI_ALG_HASH           HashAlg,
+  OUT TPM2B_DIGEST           *OutHMAC
+  );
+
+/**
+  This command is used to sign an externally provided hash.
+
+  @param[in]  ObjectHandle      Handle of the signing key.
+  @param[in]  AuthSession       Auth Session context.
+  @param[in]  Digest            Digest to be signed.
+  @param[in]  InScheme          Signing scheme to use if the scheme for keyHandle is TPM_ALG_NULL.
+  @param[in]  Validation        Proof that digest was created by the TPM.
+  @param[out] Signature         The signature.
+
+  @retval EFI_SUCCESS          Operation completed successfully.
+  @retval EFI_DEVICE_ERROR     Unexpected device behavior.
+  @retval EFI_UNSUPPORTED      Unsupported parameter.
+**/ 
+EFI_STATUS
+EFIAPI
+Tpm2Sign(
+  IN TPMI_DH_OBJECT          ObjectHandle,
+  IN TPMS_AUTH_COMMAND       *AuthSession,
+  IN TPM2B_DIGEST            *Digest,
+  IN TPMT_SIG_SCHEME         *InScheme,
+  IN TPMT_TK_HASHCHECK       *Validation,
+  OUT TPMT_SIGNATURE         *Signature
+  );
 #endif

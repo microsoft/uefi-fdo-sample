@@ -1,0 +1,30 @@
+## @file
+#  Dummy UEFI application — anchor module for the FdoLibs package.
+#
+#  Forces the libraries declared in FdoLibsPkg.dsc to compile in a standalone
+#  package build. Has no runtime function.
+#
+#  Copyright (c) Microsoft Corporation.
+#  SPDX-License-Identifier: BSD-2-Clause-Patent
+##
+
+[Defines]
+  INF_VERSION                   = 0x0001001A
+  BASE_NAME                     = Dummy
+  FILE_GUID                     = 6B441974-DD07-454C-B579-254EC6E9969B
+  MODULE_TYPE                   = UEFI_APPLICATION
+  VERSION_STRING                = 0.1
+  ENTRY_POINT                   = DummyEntryPoint
+
+[Sources]
+  Dummy.c
+
+[Packages]
+  MdePkg/MdePkg.dec
+
+[LibraryClasses]
+  BaseLib
+  BaseMemoryLib
+  UefiApplicationEntryPoint
+  StackCheckLib
+  StackCheckFailureHookLib

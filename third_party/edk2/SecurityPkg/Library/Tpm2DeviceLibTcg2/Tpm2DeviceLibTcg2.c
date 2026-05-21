@@ -15,6 +15,7 @@ SPDX-License-Identifier: BSD-2-Clause-Patent
 #include <IndustryStandard/Tpm20.h>
 
 STATIC  EFI_TCG2_PROTOCOL  *mTcg2Protocol = NULL;
+EFI_GUID gEfiTcg2ProtocolGuid           = {0x607f766c, 0x7455, 0x42be, { 0x93, 0x0b, 0xe4, 0xd7, 0x6d, 0xb2, 0x72, 0x0f }};
 
 /**
   This service enables the sending of commands to the TPM2.

@@ -1,0 +1,52 @@
+## @file
+#  HTTP fetch and ISO boot helper library.
+#
+#  Provides generic HTTP/HTTPS download helpers and optional ISO boot support
+#  through the RAM Disk protocol.
+#
+#  Copyright (c) Microsoft Corporation.
+#  SPDX-License-Identifier: BSD-2-Clause-Patent
+##
+
+[Defines]
+  INF_VERSION                    = 0x00010005
+  BASE_NAME                      = HttpBootFetchLib
+  MODULE_UNI_FILE                = HttpBootFetchLib.uni
+  FILE_GUID                      = 85BBE9EB-2D49-4D31-BF63-6D5DA6864CBE
+  MODULE_TYPE                    = DXE_DRIVER
+  VERSION_STRING                 = 1.0
+  LIBRARY_CLASS                  = HttpBootFetchLib|DXE_DRIVER UEFI_APPLICATION UEFI_DRIVER
+
+[Sources.common]
+  HttpBootFetchLib.c
+  HttpBootFetchLibAutoGen.c
+  HttpBootFetchLib.h
+  HttpBootFetchLib.uni
+
+[Packages]
+  MdePkg/MdePkg.dec
+  MdeModulePkg/MdeModulePkg.dec
+  NetworkPkg/NetworkPkg.dec
+  FdoLibsPkg/FdoLibsPkg.dec
+
+[LibraryClasses]
+  BaseLib
+  BaseMemoryLib
+  DebugLib
+  DevicePathLib
+  MemoryAllocationLib
+  UefiBootServicesTableLib
+  UefiBootManagerLib
+  HttpLib
+  HttpIoLib
+  NetLib
+
+[Protocols]
+  gEfiManagedNetworkServiceBindingProtocolGuid   ## CONSUMES
+  gEfiRamDiskProtocolGuid                        ## CONSUMES
+  gEfiSimpleFileSystemProtocolGuid               ## CONSUMES
+  gEfiDevicePathProtocolGuid                     ## CONSUMES
+
+[Guids]
+  gEfiVirtualCdGuid                              ## SOMETIMES_CONSUMES   ## GUID
+  gEfiFileInfoGuid                               ## SOMETIMES_CONSUMES   ## GUID
