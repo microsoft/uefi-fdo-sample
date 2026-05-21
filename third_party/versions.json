@@ -23,6 +23,12 @@
     "commit": "78efb65c7866c46a18298384efe06eb05f07c9b8",
     "date": "2026-04-12"
   },
+  "openssl-macros": {
+    "upstream": "https://github.com/rust-openssl/rust-openssl",
+    "tag": "v0.1.1",
+    "commit": "29d993ffaad363b2bfae80434d57d428ef25484d",
+    "date": "2023-04-01"
+  },
   "rust-openssl-kdf": {
     "upstream": "https://github.com/puiterwijk/rust-openssl-kdf",
     "tag": "v0.4.2",

@@ -44,6 +44,16 @@
       "component": {
         "type": "git",
         "git": {
+          "repositoryUrl": "https://github.com/rust-openssl/rust-openssl.git",
+          "commitHash": "78efb65c7866c46a18298384efe06eb05f07c9b8",
+          "tag": "v0.1.1"
+        }
+      }
+    },
+    {
+      "component": {
+        "type": "git",
+        "git": {
           "repositoryUrl": "https://github.com/puiterwijk/rust-openssl-kdf.git",
           "commitHash": "23d7ab1d9bd4a974eae405703905aaaf1de42a3e",
           "tag": "v0.4.2"
