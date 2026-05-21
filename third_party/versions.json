@@ -13,15 +13,15 @@
   },
   "openssl": {
     "upstream": "https://github.com/rust-openssl/rust-openssl",
-    "tag": "v0.10.66",
-    "commit": "ad70a0bea581e53fc5086afffa5bdfe6eb1b5f49",
-    "date": "2024-07-21"
+    "tag": "v0.10.77",
+    "commit": "78efb65c7866c46a18298384efe06eb05f07c9b8",
+    "date": "2026-04-12"
   },
   "openssl-sys": {
     "upstream": "https://github.com/rust-openssl/rust-openssl",
-    "tag": "v0.9.103",
-    "commit": "32f150b05a8996a14561741bceab66a95043cd57",
-    "date": "2024-07-20"
+    "tag": "v0.9.113",
+    "commit": "78efb65c7866c46a18298384efe06eb05f07c9b8",
+    "date": "2026-04-12"
   },
   "rust-openssl-kdf": {
     "upstream": "https://github.com/puiterwijk/rust-openssl-kdf",

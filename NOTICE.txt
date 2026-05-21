@@ -279,7 +279,7 @@ DEALINGS IN THE SOFTWARE.
 
 
 ----------------------------------------------------------------------------------
-openssl v0.10.66 (Apache-2.0)
+openssl v0.10.77 (Apache-2.0)
 
 
 Copyright 2011-2017 Google Inc.
@@ -503,7 +503,7 @@ limitations under the License.
 
 
 ----------------------------------------------------------------------------------
-openssl-sys v0.9.103 (MIT)
+openssl-sys v0.9.113 (MIT)
 
 
 Copyright (c) 2014 Alex Crichton
