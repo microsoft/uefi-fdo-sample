@@ -1,5 +1,12 @@
 use super::*;
-use libc::*;
+use core::ffi::c_long;
+use core::ffi::c_int;
+use core::ffi::c_ulonglong;
+use core::ffi::c_ulong;
+use core::ffi::c_uint;
+use core::ffi::c_void;
+use core::ffi::c_char;
+use core::ffi::c_uchar;
 
 pub const EVP_MAX_MD_SIZE: c_uint = 64;
 
@@ -136,7 +143,7 @@ cfg_if! {
 pub unsafe fn EVP_DigestSignUpdate(
     ctx: *mut EVP_MD_CTX,
     data: *const c_void,
-    dsize: size_t,
+    dsize: usize,
 ) -> c_int {
     EVP_DigestUpdate(ctx, data, dsize)
 }
@@ -145,7 +152,7 @@ pub unsafe fn EVP_DigestSignUpdate(
 pub unsafe fn EVP_DigestVerifyUpdate(
     ctx: *mut EVP_MD_CTX,
     data: *const c_void,
-    dsize: size_t,
+    dsize: usize,
 ) -> c_int {
     EVP_DigestUpdate(ctx, data, dsize)
 }

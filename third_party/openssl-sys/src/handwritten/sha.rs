@@ -1,5 +1,13 @@
 use super::super::*;
-use libc::*;
+use core::ffi::c_long;
+use core::ffi::c_int;
+use core::ffi::c_ulonglong;
+use core::ffi::c_ulong;
+use core::ffi::c_uint;
+use core::ffi::c_void;
+use core::ffi::c_char;
+use core::ffi::c_uchar;
+
 
 cfg_if! {
     if #[cfg(not(osslconf = "OPENSSL_NO_DEPRECATED_3_0"))] {
@@ -19,7 +27,7 @@ cfg_if! {
 
         extern "C" {
             pub fn SHA1_Init(c: *mut SHA_CTX) -> c_int;
-            pub fn SHA1_Update(c: *mut SHA_CTX, data: *const c_void, len: size_t) -> c_int;
+            pub fn SHA1_Update(c: *mut SHA_CTX, data: *const c_void, len: usize) -> c_int;
             pub fn SHA1_Final(md: *mut c_uchar, c: *mut SHA_CTX) -> c_int;
         }
     }
@@ -28,7 +36,7 @@ cfg_if! {
 cfg_if! {
     if #[cfg(not(ossl300))] {
         extern "C" {
-            pub fn SHA1(d: *const c_uchar, n: size_t, md: *mut c_uchar) -> *mut c_uchar;
+            pub fn SHA1(d: *const c_uchar, n: usize, md: *mut c_uchar) -> *mut c_uchar;
         }
     }
 }
@@ -48,10 +56,10 @@ cfg_if! {
 
         extern "C" {
             pub fn SHA224_Init(c: *mut SHA256_CTX) -> c_int;
-            pub fn SHA224_Update(c: *mut SHA256_CTX, data: *const c_void, len: size_t) -> c_int;
+            pub fn SHA224_Update(c: *mut SHA256_CTX, data: *const c_void, len: usize) -> c_int;
             pub fn SHA224_Final(md: *mut c_uchar, c: *mut SHA256_CTX) -> c_int;
             pub fn SHA256_Init(c: *mut SHA256_CTX) -> c_int;
-            pub fn SHA256_Update(c: *mut SHA256_CTX, data: *const c_void, len: size_t) -> c_int;
+            pub fn SHA256_Update(c: *mut SHA256_CTX, data: *const c_void, len: usize) -> c_int;
             pub fn SHA256_Final(md: *mut c_uchar, c: *mut SHA256_CTX) -> c_int;
         }
     }
@@ -60,8 +68,8 @@ cfg_if! {
 cfg_if! {
     if #[cfg(not(ossl300))] {
         extern "C" {
-            pub fn SHA224(d: *const c_uchar, n: size_t, md: *mut c_uchar) -> *mut c_uchar;
-            pub fn SHA256(d: *const c_uchar, n: size_t, md: *mut c_uchar) -> *mut c_uchar;
+            pub fn SHA224(d: *const c_uchar, n: usize, md: *mut c_uchar) -> *mut c_uchar;
+            pub fn SHA256(d: *const c_uchar, n: usize, md: *mut c_uchar) -> *mut c_uchar;
         }
     }
 }
@@ -82,10 +90,10 @@ cfg_if! {
 
         extern "C" {
             pub fn SHA384_Init(c: *mut SHA512_CTX) -> c_int;
-            pub fn SHA384_Update(c: *mut SHA512_CTX, data: *const c_void, len: size_t) -> c_int;
+            pub fn SHA384_Update(c: *mut SHA512_CTX, data: *const c_void, len: usize) -> c_int;
             pub fn SHA384_Final(md: *mut c_uchar, c: *mut SHA512_CTX) -> c_int;
             pub fn SHA512_Init(c: *mut SHA512_CTX) -> c_int;
-            pub fn SHA512_Update(c: *mut SHA512_CTX, data: *const c_void, len: size_t) -> c_int;
+            pub fn SHA512_Update(c: *mut SHA512_CTX, data: *const c_void, len: usize) -> c_int;
             pub fn SHA512_Final(md: *mut c_uchar, c: *mut SHA512_CTX) -> c_int;
         }
     }
@@ -94,8 +102,8 @@ cfg_if! {
 cfg_if! {
     if #[cfg(not(ossl300))] {
         extern "C" {
-            pub fn SHA384(d: *const c_uchar, n: size_t, md: *mut c_uchar) -> *mut c_uchar;
-            pub fn SHA512(d: *const c_uchar, n: size_t, md: *mut c_uchar) -> *mut c_uchar;
+            pub fn SHA384(d: *const c_uchar, n: usize, md: *mut c_uchar) -> *mut c_uchar;
+            pub fn SHA512(d: *const c_uchar, n: usize, md: *mut c_uchar) -> *mut c_uchar;
         }
     }
 }

@@ -77,9 +77,15 @@ use crate::{cvt, cvt_p};
 use cfg_if::cfg_if;
 use foreign_types::{ForeignType, ForeignTypeRef};
 #[cfg(not(any(boringssl, awslc)))]
-use libc::c_int;
+use core::ffi::c_long;
+use core::ffi::c_int;
+use core::ffi::c_ulonglong;
+use core::ffi::c_ulong;
+use core::ffi::c_uint;
+use core::ffi::c_void;
+use core::ffi::c_char;
 #[cfg(ossl320)]
-use libc::c_uint;
+
 use openssl_macros::corresponds;
 use std::convert::TryFrom;
 #[cfg(ossl320)]

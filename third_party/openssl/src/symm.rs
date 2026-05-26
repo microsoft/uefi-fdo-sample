@@ -258,7 +258,7 @@ impl Cipher {
     pub fn bf_ofb() -> Cipher {
         unsafe { Cipher(ffi::EVP_bf_ofb()) }
     }
-
+/*
     pub fn des_cbc() -> Cipher {
         unsafe { Cipher(ffi::EVP_des_cbc()) }
     }
@@ -293,7 +293,7 @@ impl Cipher {
     pub fn des_ede3_ofb() -> Cipher {
         unsafe { Cipher(ffi::EVP_des_ede3_ofb()) }
     }
-
+*/
     #[cfg(not(osslconf = "OPENSSL_NO_RC4"))]
     pub fn rc4() -> Cipher {
         unsafe { Cipher(ffi::EVP_rc4()) }

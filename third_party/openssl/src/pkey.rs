@@ -54,7 +54,13 @@ use crate::symm::Cipher;
 use crate::util::{invoke_passwd_cb, CallbackState};
 use crate::{cvt, cvt_p};
 use foreign_types::{ForeignType, ForeignTypeRef};
-use libc::{c_int, c_long};
+use core::ffi::c_long;
+use core::ffi::c_int;
+use core::ffi::c_ulonglong;
+use core::ffi::c_ulong;
+use core::ffi::c_uint;
+use core::ffi::c_void;
+use core::ffi::c_char;
 use openssl_macros::corresponds;
 use std::convert::{TryFrom, TryInto};
 use std::ffi::CString;
@@ -62,6 +68,7 @@ use std::fmt;
 #[cfg(all(not(any(boringssl, awslc)), ossl110))]
 use std::mem;
 use std::ptr;
+
 
 /// A tag type indicating that a key only has parameters.
 pub enum Params {}

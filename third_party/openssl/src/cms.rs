@@ -7,7 +7,13 @@
 
 use bitflags::bitflags;
 use foreign_types::{ForeignType, ForeignTypeRef};
-use libc::c_uint;
+use core::ffi::c_long;
+use core::ffi::c_int;
+use core::ffi::c_ulonglong;
+use core::ffi::c_ulong;
+use core::ffi::c_uint;
+use core::ffi::c_void;
+use core::ffi::c_char;
 use std::ptr;
 
 use crate::bio::{MemBio, MemBioSlice};

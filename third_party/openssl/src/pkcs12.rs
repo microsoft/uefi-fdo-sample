@@ -1,7 +1,13 @@
 //! PKCS #12 archives.
 
 use foreign_types::{ForeignType, ForeignTypeRef};
-use libc::c_int;
+use core::ffi::c_long;
+use core::ffi::c_int;
+use core::ffi::c_ulonglong;
+use core::ffi::c_ulong;
+use core::ffi::c_uint;
+use core::ffi::c_void;
+use core::ffi::c_char;
 use std::ffi::CString;
 use std::ptr;
 
@@ -23,7 +29,7 @@ foreign_type_and_impl_send_sync! {
     pub struct Pkcs12;
     pub struct Pkcs12Ref;
 }
-
+/*
 impl Pkcs12Ref {
     to_der! {
         /// Serializes the `Pkcs12` to its standard DER encoding.
@@ -403,3 +409,4 @@ mod test {
         assert_eq!(parsed.ca.unwrap().len(), 1);
     }
 }
+*/

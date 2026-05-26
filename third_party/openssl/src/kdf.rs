@@ -35,7 +35,14 @@ cfg_if::cfg_if! {
         use std::ffi::CStr;
         use std::ptr;
         use foreign_types::ForeignTypeRef;
-        use libc::c_char;
+        use core::ffi::c_long;
+        use core::ffi::c_int;
+        use core::ffi::c_ulonglong;
+        use core::ffi::c_ulong;
+        use core::ffi::c_uint;
+        use core::ffi::c_void;
+        use core::ffi::c_char;
+        use core::ffi::c_uchar;
         use crate::{cvt, cvt_p};
         use crate::lib_ctx::LibCtxRef;
         use crate::error::ErrorStack;

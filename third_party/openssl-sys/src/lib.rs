@@ -9,8 +9,13 @@
 #![doc(html_root_url = "https://docs.rs/openssl-sys/0.9")]
 #![recursion_limit = "128"] // configure fixed limit across all rust versions
 
-extern crate libc;
-pub use libc::c_int;
+use core::ffi::c_long;
+use core::ffi::c_int;
+use core::ffi::c_ulonglong;
+use core::ffi::c_ulong;
+use core::ffi::c_uint;
+use core::ffi::c_void;
+use core::ffi::c_char;
 
 #[cfg(feature = "unstable_boringssl")]
 extern crate bssl_sys;
@@ -88,7 +93,14 @@ pub use aws_lc::*;
 #[cfg(openssl)]
 #[path = "."]
 mod openssl {
-    use libc::*;
+    //use libc::*;
+	use core::ffi::c_long;
+    use core::ffi::c_int;
+    use core::ffi::c_ulonglong;
+    use core::ffi::c_ulong;
+    use core::ffi::c_uint;
+    use core::ffi::c_void;
+    use core::ffi::c_char;
 
     #[cfg(feature = "bindgen")]
     include!(concat!(env!("OUT_DIR"), "/bindgen.rs"));

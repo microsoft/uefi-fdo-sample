@@ -1,6 +1,12 @@
 use bitflags::bitflags;
 use foreign_types::ForeignTypeRef;
-use libc::{c_int, c_uint, c_ulong, time_t};
+use core::ffi::c_long;
+use core::ffi::c_int;
+use core::ffi::c_ulonglong;
+use core::ffi::c_ulong;
+use core::ffi::c_uint;
+use core::ffi::c_void;
+use core::ffi::c_char;
 use std::net::IpAddr;
 
 use crate::error::ErrorStack;
@@ -177,7 +183,7 @@ impl X509VerifyParamRef {
 
     /// Set the verification time, where time is of type time_t, traditionally defined as seconds since the epoch
     #[corresponds(X509_VERIFY_PARAM_set_time)]
-    pub fn set_time(&mut self, time: time_t) {
+    pub fn set_time(&mut self, time: i64) {
         unsafe { ffi::X509_VERIFY_PARAM_set_time(self.as_ptr(), time) }
     }
 

@@ -1,5 +1,12 @@
 use super::super::*;
-use libc::*;
+use core::ffi::c_long;
+use core::ffi::c_int;
+use core::ffi::c_ulonglong;
+use core::ffi::c_ulong;
+use core::ffi::c_uint;
+use core::ffi::c_void;
+use core::ffi::c_char;
+use core::ffi::c_uchar;
 
 extern "C" {
     pub fn OSSL_DECODER_CTX_new() -> *mut OSSL_DECODER_CTX;
@@ -28,7 +35,7 @@ extern "C" {
     pub fn OSSL_DECODER_CTX_set_passphrase(
         ctx: *mut OSSL_DECODER_CTX,
         kstr: *const c_uchar,
-        klen: size_t,
+        klen: usize,
     ) -> c_int;
     pub fn OSSL_DECODER_CTX_set_pem_password_cb(
         ctx: *mut OSSL_DECODER_CTX,
@@ -47,6 +54,6 @@ extern "C" {
     pub fn OSSL_DECODER_from_data(
         ctx: *mut OSSL_DECODER_CTX,
         pdata: *mut *const c_uchar,
-        pdata_len: *mut size_t,
+        pdata_len: *mut usize,
     ) -> c_int;
 }

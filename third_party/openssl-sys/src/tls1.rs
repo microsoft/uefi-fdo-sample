@@ -1,4 +1,11 @@
-use libc::*;
+use core::ffi::c_long;
+use core::ffi::c_int;
+use core::ffi::c_ulonglong;
+use core::ffi::c_ulong;
+use core::ffi::c_uint;
+use core::ffi::c_void;
+use core::ffi::c_char;
+use core::ffi::c_uchar;
 use std::mem;
 use std::ptr;
 
@@ -78,7 +85,7 @@ pub unsafe fn SSL_CTX_set_tlsext_servername_callback__fixed_rust(
         SSL_CTRL_SET_TLSEXT_SERVERNAME_CB,
         mem::transmute::<
             std::option::Option<
-                unsafe extern "C" fn(*mut SSL, *mut c_int, *mut libc::c_void) -> i32,
+                unsafe extern "C" fn(*mut SSL, *mut c_int, *mut core::ffi::c_void) -> i32,
             >,
             std::option::Option<unsafe extern "C" fn()>,
         >(cb),

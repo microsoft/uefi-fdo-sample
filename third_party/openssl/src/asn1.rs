@@ -25,7 +25,13 @@
 //! let tomorrow = Asn1Time::days_from_now(1);
 //! ```
 use foreign_types::{ForeignType, ForeignTypeRef};
-use libc::{c_char, c_int, c_long, time_t};
+use core::ffi::c_long;
+use core::ffi::c_int;
+use core::ffi::c_ulonglong;
+use core::ffi::c_ulong;
+use core::ffi::c_uint;
+use core::ffi::c_void;
+use core::ffi::c_char;
 use std::cmp::Ordering;
 use std::convert::TryInto;
 use std::ffi::CString;
@@ -339,7 +345,7 @@ impl Asn1Time {
 
     /// Creates a new time from the specified `time_t` value
     #[corresponds(ASN1_TIME_set)]
-    pub fn from_unix(time: time_t) -> Result<Asn1Time, ErrorStack> {
+    pub fn from_unix(time: i64) -> Result<Asn1Time, ErrorStack> {
         ffi::init();
 
         unsafe {

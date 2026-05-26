@@ -309,6 +309,7 @@ fn validate_headers(include_dirs: &[PathBuf]) -> Version {
     // `opensslv.h` to see what version OpenSSL claims to be.
     println!("cargo:rerun-if-changed=build/expando.c");
     let mut gcc = cc::Build::new();
+    gcc.compiler("cl");
     gcc.includes(include_dirs);
     let expanded = match gcc.file("build/expando.c").try_expand() {
         Ok(expanded) => expanded,

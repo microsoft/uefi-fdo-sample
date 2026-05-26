@@ -1,5 +1,12 @@
 use super::super::*;
-use libc::*;
+use core::ffi::c_long;
+use core::ffi::c_int;
+use core::ffi::c_ulonglong;
+use core::ffi::c_ulong;
+use core::ffi::c_uint;
+use core::ffi::c_void;
+use core::ffi::c_char;
+use core::ffi::c_uchar;
 
 stack!(stack_st_void);
 
@@ -49,7 +56,7 @@ extern "C" {
 cfg_if! {
     if #[cfg(any(ossl110, libressl390))] {
         extern "C" {
-            pub fn CRYPTO_malloc(num: size_t, file: *const c_char, line: c_int) -> *mut c_void;
+            pub fn CRYPTO_malloc(num: usize, file: *const c_char, line: c_int) -> *mut c_void;
             pub fn CRYPTO_free(buf: *mut c_void, file: *const c_char, line: c_int);
         }
     } else {
@@ -66,7 +73,7 @@ extern "C" {
     #[cfg(all(ossl110, not(ossl300)))]
     pub fn FIPS_mode_set(onoff: c_int) -> c_int;
 
-    pub fn CRYPTO_memcmp(a: *const c_void, b: *const c_void, len: size_t) -> c_int;
+    pub fn CRYPTO_memcmp(a: *const c_void, b: *const c_void, len: usize) -> c_int;
 
     #[cfg(ossl300)]
     pub fn OSSL_LIB_CTX_new() -> *mut OSSL_LIB_CTX;

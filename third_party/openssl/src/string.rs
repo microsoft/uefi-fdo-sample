@@ -1,5 +1,11 @@
 use foreign_types::ForeignTypeRef;
-use libc::{c_char, c_void};
+use core::ffi::c_long;
+use core::ffi::c_int;
+use core::ffi::c_ulonglong;
+use core::ffi::c_ulong;
+use core::ffi::c_uint;
+use core::ffi::c_void;
+use core::ffi::c_char;
 use std::convert::AsRef;
 use std::ffi::CStr;
 use std::fmt;
@@ -91,6 +97,6 @@ unsafe fn free(buf: *mut c_char) {
     ffi::CRYPTO_free(
         buf as *mut c_void,
         concat!(file!(), "\0").as_ptr() as *const c_char,
-        line!() as ::libc::c_int,
+        line!() as ::core::ffi::c_int,
     );
 }

@@ -8,7 +8,13 @@
 //! the secure protocol for browsing the web.
 
 use foreign_types::{ForeignType, ForeignTypeRef, Opaque};
-use libc::{c_int, c_long, c_uint, c_void};
+use core::ffi::c_long;
+use core::ffi::c_int;
+use core::ffi::c_ulonglong;
+use core::ffi::c_ulong;
+use core::ffi::c_uint;
+use core::ffi::c_void;
+use core::ffi::c_char;
 use std::cmp::{self, Ordering};
 use std::convert::{TryFrom, TryInto};
 use std::error::Error;
@@ -773,8 +779,8 @@ impl X509 {
                     let e = ErrorStack::get();
 
                     if let Some(err) = e.errors().last() {
-                        if err.library_code() == ffi::ERR_LIB_PEM as libc::c_int
-                            && err.reason_code() == ffi::PEM_R_NO_START_LINE as libc::c_int
+                        if err.library_code() == ffi::ERR_LIB_PEM as core::ffi::c_int
+                            && err.reason_code() == ffi::PEM_R_NO_START_LINE as core::ffi::c_int
                         {
                             break;
                         }

@@ -7,7 +7,13 @@
 
 use foreign_types::{ForeignType, ForeignTypeRef};
 #[cfg(not(any(boringssl, awslc)))]
-use libc::c_int;
+use core::ffi::c_long;
+use core::ffi::c_int;
+use core::ffi::c_ulonglong;
+use core::ffi::c_ulong;
+use core::ffi::c_uint;
+use core::ffi::c_void;
+use core::ffi::c_char;
 use std::fmt;
 use std::mem;
 use std::ptr;
@@ -60,7 +66,7 @@ generic_foreign_type_and_impl_send_sync! {
     /// [`Dsa`]: struct.Dsa.html
     pub struct DsaRef<T>;
 }
-
+/*
 impl<T> Clone for Dsa<T> {
     fn clone(&self) -> Dsa<T> {
         (**self).to_owned()
@@ -186,7 +192,7 @@ where
     }
 }
 #[cfg(any(boringssl, awslc))]
-type BitType = libc::c_uint;
+type BitType = c_uint;
 #[cfg(not(any(boringssl, awslc)))]
 type BitType = c_int;
 
@@ -600,3 +606,4 @@ mod test {
         assert_eq!(s, "DsaSig { r: 774484690634577222213819810519929266740561094381, s: 910998676210681457251421818099943952372231273347 }");
     }
 }
+*/

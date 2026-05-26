@@ -134,9 +134,16 @@
 #[doc(inline)]
 pub use ffi::init;
 
-use libc::c_int;
+use core::ffi::c_long;
+use core::ffi::c_int;
+use core::ffi::c_ulonglong;
+use core::ffi::c_ulong;
+use core::ffi::c_uint;
+use core::ffi::c_void;
+use core::ffi::c_char;
+
 #[cfg(ossl300)]
-use libc::c_long;
+
 
 use crate::error::ErrorStack;
 
@@ -200,14 +207,14 @@ pub mod version;
 pub mod x509;
 
 #[cfg(any(boringssl, awslc))]
-type LenType = libc::size_t;
+type LenType = usize;
 #[cfg(not(any(boringssl, awslc)))]
-type LenType = libc::c_int;
+type LenType = core::ffi::c_int;
 
 #[cfg(any(boringssl, awslc))]
-type SLenType = libc::ssize_t;
+type SLenType = i64;
 #[cfg(not(any(boringssl, awslc)))]
-type SLenType = libc::c_int;
+type SLenType = core::ffi::c_int;
 
 #[inline]
 fn cvt_p<T>(r: *mut T) -> Result<*mut T, ErrorStack> {

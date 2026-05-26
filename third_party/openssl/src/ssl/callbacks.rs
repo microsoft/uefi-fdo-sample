@@ -1,10 +1,17 @@
 use foreign_types::ForeignType;
 use foreign_types::ForeignTypeRef;
 #[cfg(any(ossl111, not(osslconf = "OPENSSL_NO_PSK")))]
-use libc::c_char;
+
+use core::ffi::c_long;
+use core::ffi::c_int;
+use core::ffi::c_ulonglong;
+use core::ffi::c_ulong;
+use core::ffi::c_uint;
+use core::ffi::c_void;
+use core::ffi::c_char;
+use core::ffi::c_uchar;
 #[cfg(ossl111)]
-use libc::size_t;
-use libc::{c_int, c_uchar, c_uint, c_void};
+
 #[cfg(any(ossl111, not(osslconf = "OPENSSL_NO_PSK")))]
 use std::ffi::CStr;
 use std::mem;
@@ -380,7 +387,7 @@ where
 pub unsafe extern "C" fn raw_stateless_cookie_generate<F>(
     ssl: *mut ffi::SSL,
     cookie: *mut c_uchar,
-    cookie_len: *mut size_t,
+    cookie_len: *mut usize,
 ) -> c_int
 where
     F: Fn(&mut SslRef, &mut [u8]) -> Result<usize, ErrorStack> + 'static + Sync + Send,
@@ -394,7 +401,7 @@ where
     let slice = util::from_raw_parts_mut(cookie as *mut u8, ffi::SSL_COOKIE_LENGTH as usize);
     match (*callback)(ssl, slice) {
         Ok(len) => {
-            *cookie_len = len as size_t;
+            *cookie_len = len as usize;
             1
         }
         Err(e) => {
@@ -408,7 +415,7 @@ where
 pub unsafe extern "C" fn raw_stateless_cookie_verify<F>(
     ssl: *mut ffi::SSL,
     cookie: *const c_uchar,
-    cookie_len: size_t,
+    cookie_len: usize,
 ) -> c_int
 where
     F: Fn(&mut SslRef, &[u8]) -> bool + 'static + Sync + Send,
@@ -487,9 +494,9 @@ pub extern "C" fn raw_custom_ext_add<F, T>(
     _: c_uint,
     context: c_uint,
     out: *mut *const c_uchar,
-    outlen: *mut size_t,
+    outlen: *mut usize,
     x: *mut ffi::X509,
-    chainidx: size_t,
+    chainidx: usize,
     al: *mut c_int,
     _: *mut c_void,
 ) -> c_int
@@ -565,9 +572,9 @@ pub extern "C" fn raw_custom_ext_parse<F>(
     _: c_uint,
     context: c_uint,
     input: *const c_uchar,
-    inlen: size_t,
+    inlen: usize,
     x: *mut ffi::X509,
-    chainidx: size_t,
+    chainidx: usize,
     al: *mut c_int,
     _: *mut c_void,
 ) -> c_int

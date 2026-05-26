@@ -1,5 +1,12 @@
 use super::super::*;
-use libc::*;
+use core::ffi::c_long;
+use core::ffi::c_int;
+use core::ffi::c_ulonglong;
+use core::ffi::c_ulong;
+use core::ffi::c_uint;
+use core::ffi::c_void;
+use core::ffi::c_char;
+use core::ffi::c_uchar;
 
 extern "C" {
     pub fn OSSL_PARAM_free(p: *mut OSSL_PARAM);
@@ -13,7 +20,7 @@ extern "C" {
     pub fn OSSL_PARAM_construct_octet_string(
         key: *const c_char,
         buf: *mut c_void,
-        bsize: size_t,
+        bsize: usize,
     ) -> OSSL_PARAM;
 
     pub fn OSSL_PARAM_locate(p: *mut OSSL_PARAM, key: *const c_char) -> *mut OSSL_PARAM;
@@ -56,7 +63,7 @@ extern "C" {
     pub fn OSSL_PARAM_BLD_push_size_t(
         bld: *mut OSSL_PARAM_BLD,
         key: *const c_char,
-        val: size_t,
+        val: usize,
     ) -> c_int;
     pub fn OSSL_PARAM_BLD_push_BN(
         bld: *mut OSSL_PARAM_BLD,
@@ -67,30 +74,30 @@ extern "C" {
         bld: *mut OSSL_PARAM_BLD,
         key: *const c_char,
         bn: *const BIGNUM,
-        sz: size_t,
+        sz: usize,
     ) -> c_int;
     pub fn OSSL_PARAM_BLD_push_utf8_string(
         bld: *mut OSSL_PARAM_BLD,
         key: *const c_char,
         buf: *const c_char,
-        bsize: size_t,
+        bsize: usize,
     ) -> c_int;
     pub fn OSSL_PARAM_BLD_push_utf8_ptr(
         bld: *mut OSSL_PARAM_BLD,
         key: *const c_char,
         buf: *mut c_char,
-        bsize: size_t,
+        bsize: usize,
     ) -> c_int;
     pub fn OSSL_PARAM_BLD_push_octet_string(
         bld: *mut OSSL_PARAM_BLD,
         key: *const c_char,
         buf: *const c_void,
-        bsize: size_t,
+        bsize: usize,
     ) -> c_int;
     pub fn OSSL_PARAM_BLD_push_octet_ptr(
         bld: *mut OSSL_PARAM_BLD,
         key: *const c_char,
         buf: *mut c_void,
-        bsize: size_t,
+        bsize: usize,
     ) -> c_int;
 }

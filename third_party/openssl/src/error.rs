@@ -16,7 +16,13 @@
 //! }
 //! ```
 use cfg_if::cfg_if;
-use libc::{c_char, c_int};
+use core::ffi::c_long;
+use core::ffi::c_int;
+use core::ffi::c_ulonglong;
+use core::ffi::c_ulong;
+use core::ffi::c_uint;
+use core::ffi::c_void;
+use core::ffi::c_char;
 use std::borrow::Cow;
 #[cfg(any(boringssl, awslc))]
 use std::convert::TryInto;
@@ -28,9 +34,9 @@ use std::ptr;
 use std::str;
 
 #[cfg(not(any(boringssl, awslc)))]
-type ErrType = libc::c_ulong;
+type ErrType = core::ffi::c_ulong;
 #[cfg(any(boringssl, awslc))]
-type ErrType = libc::c_uint;
+type ErrType = core::ffi::c_uint;
 
 /// Collection of [`Error`]s from OpenSSL.
 ///
@@ -238,7 +244,7 @@ impl Error {
     // On AWS-LC and BoringSSL ERR_GET_{LIB,FUNC,REASON} are `unsafe`, but on
     // OpenSSL/LibreSSL they're safe.
     #[allow(unused_unsafe)]
-    pub fn library_code(&self) -> libc::c_int {
+    pub fn library_code(&self) -> core::ffi::c_int {
         unsafe { ffi::ERR_GET_LIB(self.code) }
     }
 
@@ -263,7 +269,7 @@ impl Error {
     // On AWS-LC and BoringSSL ERR_GET_{LIB,FUNC,REASON} are `unsafe`, but on
     // OpenSSL/LibreSSL they're safe.
     #[allow(unused_unsafe)]
-    pub fn reason_code(&self) -> libc::c_int {
+    pub fn reason_code(&self) -> core::ffi::c_int {
         unsafe { ffi::ERR_GET_REASON(self.code) }
     }
 
@@ -410,6 +416,6 @@ mod tests {
         #[cfg(not(any(boringssl, awslc)))]
         assert_eq!(errors[0].library_code(), ffi::ERR_LIB_ASN1);
         #[cfg(any(boringssl, awslc))]
-        assert_eq!(errors[0].library_code(), ffi::ERR_LIB_OBJ as libc::c_int);
+        assert_eq!(errors[0].library_code(), ffi::ERR_LIB_OBJ as core::ffi::c_int);
     }
 }

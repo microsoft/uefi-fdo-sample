@@ -335,7 +335,7 @@ impl Cipher {
     pub fn bf_ofb() -> &'static CipherRef {
         unsafe { CipherRef::from_ptr(ffi::EVP_bf_ofb() as *mut _) }
     }
-
+/*
     pub fn des_cbc() -> &'static CipherRef {
         unsafe { CipherRef::from_ptr(ffi::EVP_des_cbc() as *mut _) }
     }
@@ -370,7 +370,7 @@ impl Cipher {
     pub fn des_ede3_ofb() -> &'static CipherRef {
         unsafe { CipherRef::from_ptr(ffi::EVP_des_ede3_ofb() as *mut _) }
     }
-
+*/
     #[cfg(not(osslconf = "OPENSSL_NO_RC4"))]
     pub fn rc4() -> &'static CipherRef {
         unsafe { CipherRef::from_ptr(ffi::EVP_rc4() as *mut _) }

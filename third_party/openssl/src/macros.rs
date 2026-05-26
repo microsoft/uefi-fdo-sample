@@ -59,12 +59,12 @@ macro_rules! private_key_to_pem {
         ) -> Result<Vec<u8>, crate::error::ErrorStack> {
             unsafe {
                 let bio = crate::bio::MemBio::new()?;
-                assert!(passphrase.len() <= ::libc::c_int::MAX as usize);
+                assert!(passphrase.len() <= ::core::ffi::c_int::MAX as usize);
                 crate::cvt($f(bio.as_ptr(),
                         self.as_ptr(),
                         cipher.as_ptr(),
                         passphrase.as_ptr() as *const _ as *mut _,
-                        passphrase.len() as ::libc::c_int,
+                        passphrase.len() as ::core::ffi::c_int,
                         None,
                         ::std::ptr::null_mut()))?;
                 Ok(bio.get_buf().to_owned())
@@ -109,7 +109,7 @@ macro_rules! from_der {
             use std::convert::TryInto;
             unsafe {
                 ffi::init();
-                let len = ::std::cmp::min(der.len(), ::libc::c_long::MAX as usize) as ::libc::c_long;
+                let len = ::std::cmp::min(der.len(), ::core::ffi::c_long::MAX as usize) as ::core::ffi::c_long;
                 crate::cvt_p($f(::std::ptr::null_mut(), &mut der.as_ptr(), len.try_into().unwrap()))
                     .map(|p| ::foreign_types::ForeignType::from_ptr(p))
             }

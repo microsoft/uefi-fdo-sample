@@ -1,4 +1,12 @@
-use libc::*;
+use core::ffi::c_long;
+use core::ffi::c_int;
+use core::ffi::c_ulonglong;
+use core::ffi::c_ulong;
+use core::ffi::c_uint;
+use core::ffi::c_void;
+use core::ffi::c_char;
+use core::ffi::c_uchar;
+
 
 #[allow(unused_imports)]
 use super::super::*;
@@ -129,7 +137,7 @@ cfg_if! {
         pub struct SSL_CONN_CLOSE_INFO {
             pub error_code: u64,
             pub frame_type: u64,
-            pub reason: *const ::libc::c_char,
+            pub reason: *const ::core::ffi::c_char,
             pub reason_len: usize,
             pub flags: u32,
         }
@@ -166,8 +174,8 @@ pub struct OSSL_PARAM {
     key: *const c_char,
     data_type: c_uint,
     data: *mut c_void,
-    data_size: size_t,
-    return_size: size_t,
+    data_size: usize,
+    return_size: usize,
 }
 
 #[cfg(ossl300)]
@@ -187,8 +195,8 @@ pub enum OSSL_DECODER_CTX {}
 pub type OSSL_PASSPHRASE_CALLBACK = Option<
     unsafe extern "C" fn(
         pass: *mut c_char,
-        pass_size: size_t,
-        pass_len: *mut size_t,
+        pass_size: usize,
+        pass_len: *mut usize,
         params: *const OSSL_PARAM,
         arg: *mut c_void,
     ) -> c_int,

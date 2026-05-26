@@ -1,6 +1,16 @@
 use super::super::*;
-use libc::*;
-
+use core::ffi::c_long;
+use core::ffi::c_int;
+use core::ffi::c_ulonglong;
+use core::ffi::c_ulong;
+use core::ffi::c_uint;
+use core::ffi::c_void;
+use core::ffi::c_char;
+use core::ffi::c_uchar;
+pub struct timeval {
+    pub tv_sec: i64,
+    pub tv_usec: i64,
+}
 pub enum SSL_METHOD {}
 pub enum SSL_CIPHER {}
 pub enum SSL_SESSION {}
@@ -35,9 +45,9 @@ pub type SSL_custom_ext_add_cb_ex = Option<
         ext_type: c_uint,
         context: c_uint,
         out: *mut *const c_uchar,
-        outlen: *mut size_t,
+        outlen: *mut usize,
         x: *mut X509,
-        chainidx: size_t,
+        chainidx: usize,
         al: *mut c_int,
         add_arg: *mut c_void,
     ) -> c_int,
@@ -61,9 +71,9 @@ pub type SSL_custom_ext_parse_cb_ex = Option<
         ext_type: c_uint,
         context: c_uint,
         input: *const c_uchar,
-        inlen: size_t,
+        inlen: usize,
         x: *mut X509,
-        chainidx: size_t,
+        chainidx: usize,
         al: *mut c_int,
         parse_arg: *mut c_void,
     ) -> c_int,
@@ -132,7 +142,7 @@ extern "C" {
             unsafe extern "C" fn(
                 ssl: *mut SSL,
                 cookie: *mut c_uchar,
-                cookie_len: *mut size_t,
+                cookie_len: *mut usize,
             ) -> c_int,
         >,
     );
@@ -143,7 +153,7 @@ extern "C" {
             unsafe extern "C" fn(
                 ssl: *mut SSL,
                 cookie: *const c_uchar,
-                cookie_len: size_t,
+                cookie_len: usize,
             ) -> c_int,
         >,
     );
@@ -266,8 +276,8 @@ extern "C" {
     #[cfg(any(ossl111, libressl))]
     pub fn SSL_get_max_early_data(ctx: *const SSL) -> u32;
 
-    pub fn SSL_get_finished(s: *const SSL, buf: *mut c_void, count: size_t) -> size_t;
-    pub fn SSL_get_peer_finished(s: *const SSL, buf: *mut c_void, count: size_t) -> size_t;
+    pub fn SSL_get_finished(s: *const SSL, buf: *mut c_void, count: usize) -> usize;
+    pub fn SSL_get_peer_finished(s: *const SSL, buf: *mut c_void, count: usize) -> usize;
 
     pub fn SSL_CTX_get_verify_mode(ctx: *const SSL_CTX) -> c_int;
     pub fn SSL_get_verify_mode(s: *const SSL) -> c_int;
@@ -440,28 +450,28 @@ extern "C" {
     #[cfg(ossl111)]
     pub fn SSL_client_hello_get0_legacy_version(s: *mut SSL) -> c_uint;
     #[cfg(ossl111)]
-    pub fn SSL_client_hello_get0_random(s: *mut SSL, out: *mut *const c_uchar) -> size_t;
+    pub fn SSL_client_hello_get0_random(s: *mut SSL, out: *mut *const c_uchar) -> usize;
     #[cfg(ossl111)]
-    pub fn SSL_client_hello_get0_session_id(s: *mut SSL, out: *mut *const c_uchar) -> size_t;
+    pub fn SSL_client_hello_get0_session_id(s: *mut SSL, out: *mut *const c_uchar) -> usize;
     #[cfg(ossl111)]
-    pub fn SSL_client_hello_get0_ciphers(s: *mut SSL, out: *mut *const c_uchar) -> size_t;
+    pub fn SSL_client_hello_get0_ciphers(s: *mut SSL, out: *mut *const c_uchar) -> usize;
     #[cfg(ossl111)]
     pub fn SSL_client_hello_get0_compression_methods(
         s: *mut SSL,
         out: *mut *const c_uchar,
-    ) -> size_t;
+    ) -> usize;
     #[cfg(ossl111)]
     pub fn SSL_client_hello_get1_extensions_present(
         s: *mut SSL,
         out: *mut *mut c_int,
-        outlen: *mut size_t,
+        outlen: *mut usize,
     ) -> c_int;
     #[cfg(ossl111)]
     pub fn SSL_client_hello_get0_ext(
         s: *mut SSL,
         type_: c_uint,
         out: *mut *const c_uchar,
-        outlen: *mut size_t,
+        outlen: *mut usize,
     ) -> c_int;
 
     pub fn SSL_free(ssl: *mut SSL);
@@ -481,14 +491,14 @@ extern "C" {
     pub fn SSL_read_early_data(
         s: *mut SSL,
         buf: *mut c_void,
-        num: size_t,
-        readbytes: *mut size_t,
+        num: usize,
+        readbytes: *mut usize,
     ) -> c_int;
     #[cfg(ossl111)]
     pub fn SSL_bytes_to_cipher_list(
         s: *mut SSL,
         bytes: *const c_uchar,
-        len: size_t,
+        len: usize,
         isv2format: c_int,
         sk: *mut *mut stack_st_SSL_CIPHER,
         scsvs: *mut *mut stack_st_SSL_CIPHER,
@@ -501,15 +511,15 @@ extern "C" {
     pub fn SSL_write_ex(
         ssl: *mut SSL,
         buf: *const c_void,
-        num: size_t,
-        written: *mut size_t,
+        num: usize,
+        written: *mut usize,
     ) -> c_int;
     #[cfg(any(ossl111, libressl))]
     pub fn SSL_write_early_data(
         s: *mut SSL,
         buf: *const c_void,
-        num: size_t,
-        written: *mut size_t,
+        num: usize,
+        written: *mut usize,
     ) -> c_int;
     pub fn SSL_ctrl(ssl: *mut SSL, cmd: c_int, larg: c_long, parg: *mut c_void) -> c_long;
     pub fn SSL_CTX_ctrl(ctx: *mut SSL_CTX, cmd: c_int, larg: c_long, parg: *mut c_void) -> c_long;
@@ -592,13 +602,13 @@ extern "C" {
     #[cfg(ossl110)]
     pub fn SSL_get0_verified_chain(ssl: *const SSL) -> *mut stack_st_X509;
 
-    pub fn SSL_get_client_random(ssl: *const SSL, out: *mut c_uchar, len: size_t) -> size_t;
-    pub fn SSL_get_server_random(ssl: *const SSL, out: *mut c_uchar, len: size_t) -> size_t;
+    pub fn SSL_get_client_random(ssl: *const SSL, out: *mut c_uchar, len: usize) -> usize;
+    pub fn SSL_get_server_random(ssl: *const SSL, out: *mut c_uchar, len: usize) -> usize;
     pub fn SSL_SESSION_get_master_key(
         session: *const SSL_SESSION,
         out: *mut c_uchar,
-        outlen: size_t,
-    ) -> size_t;
+        outlen: usize,
+    ) -> usize;
 }
 
 extern "C" {
@@ -719,20 +729,20 @@ extern "C" {
 
 extern "C" {
     #[cfg(ossl111)]
-    pub fn SSL_CTX_set_num_tickets(ctx: *mut SSL_CTX, num_tickets: size_t) -> c_int;
+    pub fn SSL_CTX_set_num_tickets(ctx: *mut SSL_CTX, num_tickets: usize) -> c_int;
 
     #[cfg(ossl111)]
-    pub fn SSL_set_num_tickets(s: *mut SSL, num_tickets: size_t) -> c_int;
+    pub fn SSL_set_num_tickets(s: *mut SSL, num_tickets: usize) -> c_int;
 
     #[cfg(ossl111b)]
-    pub fn SSL_CTX_get_num_tickets(ctx: *const SSL_CTX) -> size_t;
+    pub fn SSL_CTX_get_num_tickets(ctx: *const SSL_CTX) -> usize;
     #[cfg(all(ossl111, not(ossl111b)))]
-    pub fn SSL_CTX_get_num_tickets(ctx: *mut SSL_CTX) -> size_t;
+    pub fn SSL_CTX_get_num_tickets(ctx: *mut SSL_CTX) -> usize;
 
     #[cfg(ossl111b)]
-    pub fn SSL_get_num_tickets(s: *const SSL) -> size_t;
+    pub fn SSL_get_num_tickets(s: *const SSL) -> usize;
     #[cfg(all(ossl111, not(ossl111b)))]
-    pub fn SSL_get_num_tickets(s: *mut SSL) -> size_t;
+    pub fn SSL_get_num_tickets(s: *mut SSL) -> usize;
 }
 
 extern "C" {

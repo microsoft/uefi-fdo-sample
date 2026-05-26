@@ -65,7 +65,13 @@ let mut iv = *b"\x00\x01\x02\x03\x04\x05\x06\x07\x08\x09\x0A\x0B\x0C\x0D\x0E\x0F
 //! ```
 //!
 use cfg_if::cfg_if;
-use libc::{c_int, c_uint};
+use core::ffi::c_long;
+use core::ffi::c_int;
+use core::ffi::c_ulonglong;
+use core::ffi::c_ulong;
+use core::ffi::c_uint;
+use core::ffi::c_void;
+use core::ffi::c_char;
 use std::mem::MaybeUninit;
 use std::ptr;
 

@@ -1,5 +1,12 @@
 use super::*;
-use libc::*;
+use core::ffi::c_long;
+use core::ffi::c_int;
+use core::ffi::c_ulonglong;
+use core::ffi::c_ulong;
+use core::ffi::c_uint;
+use core::ffi::c_void;
+use core::ffi::c_char;
+use core::ffi::c_uchar;
 use std::ptr;
 
 #[cfg(not(osslconf = "OPENSSL_NO_DEPRECATED_3_0"))]
@@ -12,7 +19,7 @@ cfg_if! {
     if #[cfg(ossl300)] {
         #[cfg(ossl300)]
         // Ideally we'd macro define these, but that crashes ctest :(
-        pub unsafe fn SHA1(d: *const c_uchar, n: size_t, md: *mut c_uchar) -> *mut c_uchar {
+        pub unsafe fn SHA1(d: *const c_uchar, n: usize, md: *mut c_uchar) -> *mut c_uchar {
             if EVP_Q_digest(
                 ptr::null_mut(),
                 "SHA1\0".as_ptr() as *const c_char,
@@ -29,7 +36,7 @@ cfg_if! {
             }
         }
 
-        pub unsafe fn SHA224(d: *const c_uchar, n: size_t, md: *mut c_uchar) -> *mut c_uchar {
+        pub unsafe fn SHA224(d: *const c_uchar, n: usize, md: *mut c_uchar) -> *mut c_uchar {
             if EVP_Q_digest(
                 ptr::null_mut(),
                 "SHA224\0".as_ptr() as *const c_char,
@@ -45,7 +52,7 @@ cfg_if! {
             }
         }
 
-        pub unsafe fn SHA256(d: *const c_uchar, n: size_t, md: *mut c_uchar) -> *mut c_uchar {
+        pub unsafe fn SHA256(d: *const c_uchar, n: usize, md: *mut c_uchar) -> *mut c_uchar {
             if EVP_Q_digest(
                 ptr::null_mut(),
                 "SHA256\0".as_ptr() as *const c_char,
@@ -68,7 +75,7 @@ pub type SHA_LONG64 = u64;
 
 cfg_if! {
     if #[cfg(ossl300)] {
-        pub unsafe fn SHA384(d: *const c_uchar, n: size_t, md: *mut c_uchar) -> *mut c_uchar {
+        pub unsafe fn SHA384(d: *const c_uchar, n: usize, md: *mut c_uchar) -> *mut c_uchar {
             if EVP_Q_digest(
                 ptr::null_mut(),
                 "SHA384\0".as_ptr() as *const c_char,
@@ -84,7 +91,7 @@ cfg_if! {
             }
         }
 
-        pub unsafe fn SHA512(d: *const c_uchar, n: size_t, md: *mut c_uchar) -> *mut c_uchar {
+        pub unsafe fn SHA512(d: *const c_uchar, n: usize, md: *mut c_uchar) -> *mut c_uchar {
             if EVP_Q_digest(
                 ptr::null_mut(),
                 "SHA512\0".as_ptr() as *const c_char,

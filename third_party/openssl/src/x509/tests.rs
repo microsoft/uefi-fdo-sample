@@ -28,7 +28,6 @@ use crate::x509::{
 #[cfg(ossl110)]
 use foreign_types::ForeignType;
 use hex::{self, FromHex};
-use libc::time_t;
 
 use super::{AuthorityInformationAccess, CertificateIssuer, ReasonCode};
 
@@ -839,7 +838,7 @@ fn test_name_to_owned() {
 
 #[test]
 fn test_verify_param_set_time_fails_verification() {
-    const TEST_T_2030: time_t = 1893456000;
+    const TEST_T_2030: i64 = 1893456000;
 
     let cert = include_bytes!("../../test/cert.pem");
     let cert = X509::from_pem(cert).unwrap();
@@ -869,7 +868,7 @@ fn test_verify_param_set_time_fails_verification() {
 
 #[test]
 fn test_verify_param_set_time() {
-    const TEST_T_2020: time_t = 1577836800;
+    const TEST_T_2020: i64 = 1577836800;
 
     let cert = include_bytes!("../../test/cert.pem");
     let cert = X509::from_pem(cert).unwrap();

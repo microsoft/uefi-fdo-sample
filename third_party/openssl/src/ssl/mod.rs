@@ -85,7 +85,14 @@ use crate::{cvt, cvt_n, cvt_p, init};
 use bitflags::bitflags;
 use cfg_if::cfg_if;
 use foreign_types::{ForeignType, ForeignTypeRef, Opaque};
-use libc::{c_char, c_int, c_long, c_uchar, c_uint, c_void};
+use core::ffi::c_long;
+use core::ffi::c_int;
+use core::ffi::c_ulonglong;
+use core::ffi::c_ulong;
+use core::ffi::c_uint;
+use core::ffi::c_void;
+use core::ffi::c_char;
+use core::ffi::c_uchar;
 use once_cell::sync::{Lazy, OnceCell};
 use openssl_macros::corresponds;
 use std::any::TypeId;
@@ -138,7 +145,7 @@ cfg_if! {
     } else if #[cfg(any(boringssl, awslc))] {
         type SslOptionsRepr = u32;
     } else {
-        type SslOptionsRepr = libc::c_ulong;
+        type SslOptionsRepr = core::ffi::c_ulong;
     }
 }
 
@@ -671,7 +678,7 @@ impl SslVersion {
 cfg_if! {
     if #[cfg(any(boringssl, awslc))] {
         type SslCacheTy = i64;
-        type SslCacheSize = libc::c_ulong;
+        type SslCacheSize = core::ffi::c_ulong;
         type MtuTy = u32;
         type SizeTy = usize;
     } else {
@@ -1223,7 +1230,7 @@ impl SslContextBuilder {
             }
         }
     }
-
+/*
     /// Enables the DTLS extension "use_srtp" as defined in RFC5764.
     #[cfg(not(osslconf = "OPENSSL_NO_SRTP"))]
     #[corresponds(SSL_CTX_set_tlsext_use_srtp)]
@@ -1240,7 +1247,7 @@ impl SslContextBuilder {
             }
         }
     }
-
+*/
     /// Sets the callback used by a server to select a protocol for Application Layer Protocol
     /// Negotiation (ALPN).
     ///
@@ -2620,7 +2627,7 @@ impl SslRef {
             }
         }
     }
-
+/*
     /// Enables the DTLS extension "use_srtp" as defined in RFC5764.
     #[cfg(not(osslconf = "OPENSSL_NO_SRTP"))]
     #[corresponds(SSL_set_tlsext_use_srtp)]
@@ -2663,7 +2670,7 @@ impl SslRef {
             SrtpProtectionProfileRef::from_const_ptr_opt(profile)
         }
     }
-
+*/
     /// Returns the number of bytes remaining in the currently processed TLS record.
     ///
     /// If this is greater than 0, the next call to `read` will not call down to the underlying

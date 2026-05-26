@@ -3,12 +3,18 @@ use ffi::{
     BIO_CTRL_DGRAM_QUERY_MTU, BIO_CTRL_FLUSH,
 };
 use foreign_types::ForeignType;
-use libc::{c_char, c_int, c_long, c_void, strlen};
+use core::ffi::c_long;
+use core::ffi::c_int;
+use core::ffi::c_ulonglong;
+use core::ffi::c_ulong;
+use core::ffi::c_uint;
+use core::ffi::c_void;
+use core::ffi::c_char;
+use core::ptr;
 use std::any::Any;
 use std::io;
 use std::io::prelude::*;
 use std::panic::{catch_unwind, AssertUnwindSafe};
-use std::ptr;
 
 use crate::error::ErrorStack;
 use crate::{cvt_p, util};
@@ -28,6 +34,16 @@ foreign_type_and_impl_send_sync! {
     pub struct BioMethod;
     /// A reference to a `BioMethod`.
     pub struct BioMethodRef;
+}
+
+pub unsafe fn strlen(input_str:*const i8)->usize{
+    let mut len = 0;
+	let mut strptr = input_str;
+	while ptr::read(strptr) != 0 {
+	    len += 1;
+		strptr = strptr.add(1);
+	}
+	len
 }
 
 pub fn new<S: Read + Write>(stream: S) -> Result<(*mut BIO, BioMethod), ErrorStack> {

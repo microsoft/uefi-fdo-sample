@@ -1,5 +1,12 @@
 use super::super::*;
-use libc::*;
+use core::ffi::c_long;
+use core::ffi::c_int;
+use core::ffi::c_ulonglong;
+use core::ffi::c_ulong;
+use core::ffi::c_uint;
+use core::ffi::c_void;
+use core::ffi::c_char;
+use core::ffi::c_uchar;
 
 #[cfg(ossl300)]
 extern "C" {
@@ -112,15 +119,15 @@ extern "C" {
         p: *const EC_POINT,
         form: point_conversion_form_t,
         buf: *mut c_uchar,
-        len: size_t,
+        len: usize,
         ctx: *mut BN_CTX,
-    ) -> size_t;
+    ) -> usize;
 
     pub fn EC_POINT_oct2point(
         group: *const EC_GROUP,
         p: *mut EC_POINT,
         buf: *const c_uchar,
-        len: size_t,
+        len: usize,
         ctx: *mut BN_CTX,
     ) -> c_int;
 

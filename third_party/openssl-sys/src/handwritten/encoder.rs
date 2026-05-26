@@ -1,5 +1,12 @@
 use super::super::*;
-use libc::*;
+use core::ffi::c_long;
+use core::ffi::c_int;
+use core::ffi::c_ulonglong;
+use core::ffi::c_ulong;
+use core::ffi::c_uint;
+use core::ffi::c_void;
+use core::ffi::c_char;
+use core::ffi::c_uchar;
 
 #[cfg(ossl300)]
 extern "C" {
@@ -32,7 +39,7 @@ extern "C" {
     pub fn OSSL_ENCODER_CTX_set_passphrase(
         ctx: *mut OSSL_ENCODER_CTX,
         kstr: *const c_uchar,
-        klen: size_t,
+        klen: usize,
     ) -> c_int;
     pub fn OSSL_ENCODER_CTX_set_pem_password_cb(
         ctx: *mut OSSL_ENCODER_CTX,
@@ -48,7 +55,7 @@ extern "C" {
     pub fn OSSL_ENCODER_to_data(
         ctx: *mut OSSL_ENCODER_CTX,
         pdata: *mut *mut c_uchar,
-        pdata_len: *mut size_t,
+        pdata_len: *mut usize,
     ) -> c_int;
     pub fn OSSL_ENCODER_to_bio(ctx: *mut OSSL_ENCODER_CTX, out: *mut BIO) -> c_int;
     #[cfg(not(osslconf = "OPENSSL_NO_STDIO"))]

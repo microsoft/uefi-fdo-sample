@@ -1,5 +1,12 @@
 use super::super::*;
-use libc::*;
+use core::ffi::c_long;
+use core::ffi::c_int;
+use core::ffi::c_ulonglong;
+use core::ffi::c_ulong;
+use core::ffi::c_uint;
+use core::ffi::c_void;
+use core::ffi::c_char;
+use core::ffi::c_uchar;
 
 cfg_if! {
     if #[cfg(ossl300)] {
@@ -77,7 +84,7 @@ cfg_if! {
 extern "C" {
     pub fn EVP_DigestInit_ex(ctx: *mut EVP_MD_CTX, typ: *const EVP_MD, imple: *mut ENGINE)
         -> c_int;
-    pub fn EVP_DigestUpdate(ctx: *mut EVP_MD_CTX, data: *const c_void, n: size_t) -> c_int;
+    pub fn EVP_DigestUpdate(ctx: *mut EVP_MD_CTX, data: *const c_void, n: usize) -> c_int;
     pub fn EVP_DigestFinal_ex(ctx: *mut EVP_MD_CTX, res: *mut u8, n: *mut u32) -> c_int;
     #[cfg(ossl300)]
     pub fn EVP_Q_digest(
@@ -85,9 +92,9 @@ extern "C" {
         name: *const c_char,
         propq: *const c_char,
         data: *const c_void,
-        count: size_t,
+        count: usize,
         md: *mut c_uchar,
-        size: *mut size_t,
+        size: *mut usize,
     ) -> c_int;
     pub fn EVP_DigestInit(ctx: *mut EVP_MD_CTX, typ: *const EVP_MD) -> c_int;
     pub fn EVP_DigestFinal(ctx: *mut EVP_MD_CTX, res: *mut u8, n: *mut u32) -> c_int;
@@ -150,11 +157,11 @@ extern "C" {
     ) -> c_int;
 
     #[cfg(ossl300)]
-    pub fn EVP_DigestSignUpdate(ctx: *mut EVP_MD_CTX, data: *const c_void, dsize: size_t) -> c_int;
+    pub fn EVP_DigestSignUpdate(ctx: *mut EVP_MD_CTX, data: *const c_void, dsize: usize) -> c_int;
     pub fn EVP_DigestSignFinal(
         ctx: *mut EVP_MD_CTX,
         sig: *mut c_uchar,
-        siglen: *mut size_t,
+        siglen: *mut usize,
     ) -> c_int;
     pub fn EVP_DigestVerifyInit(
         ctx: *mut EVP_MD_CTX,
@@ -167,12 +174,12 @@ extern "C" {
     pub fn EVP_DigestVerifyUpdate(
         ctx: *mut EVP_MD_CTX,
         data: *const c_void,
-        dsize: size_t,
+        dsize: usize,
     ) -> c_int;
     pub fn EVP_DigestVerifyFinal(
         ctx: *mut EVP_MD_CTX,
         sigret: *const c_uchar,
-        siglen: size_t,
+        siglen: usize,
     ) -> c_int;
     pub fn EVP_SealInit(
         ctx: *mut EVP_CIPHER_CTX,
@@ -251,17 +258,17 @@ cfg_if! {
             pub fn EVP_DigestSign(
                 ctx: *mut EVP_MD_CTX,
                 sigret: *mut c_uchar,
-                siglen: *mut size_t,
+                siglen: *mut usize,
                 tbs: *const c_uchar,
-                tbslen: size_t
+                tbslen: usize
             ) -> c_int;
 
             pub fn EVP_DigestVerify(
                 ctx: *mut EVP_MD_CTX,
                 sigret: *const c_uchar,
-                siglen: size_t,
+                siglen: usize,
                 tbs: *const c_uchar,
-                tbslen: size_t
+                tbslen: usize
             ) -> c_int;
         }
     }
@@ -547,15 +554,15 @@ extern "C" {
     #[cfg(ossl110)]
     pub fn EVP_PBE_scrypt(
         pass: *const c_char,
-        passlen: size_t,
+        passlen: usize,
         salt: *const c_uchar,
-        saltlen: size_t,
+        saltlen: usize,
         N: u64,
         r: u64,
         p: u64,
         maxmem: u64,
         key: *mut c_uchar,
-        keylen: size_t,
+        keylen: usize,
     ) -> c_int;
 
     pub fn EVP_PKEY_CTX_new(k: *mut EVP_PKEY, e: *mut ENGINE) -> *mut EVP_PKEY_CTX;
@@ -601,7 +608,7 @@ extern "C" {
         peer: *mut EVP_PKEY,
         validate_peer: c_int,
     ) -> c_int;
-    pub fn EVP_PKEY_derive(ctx: *mut EVP_PKEY_CTX, key: *mut c_uchar, size: *mut size_t) -> c_int;
+    pub fn EVP_PKEY_derive(ctx: *mut EVP_PKEY_CTX, key: *mut c_uchar, size: *mut usize) -> c_int;
 
     #[cfg(ossl300)]
     pub fn EVP_PKEY_Q_keygen(
@@ -634,9 +641,9 @@ extern "C" {
     pub fn EVP_PKEY_sign(
         ctx: *mut EVP_PKEY_CTX,
         sig: *mut c_uchar,
-        siglen: *mut size_t,
+        siglen: *mut usize,
         tbs: *const c_uchar,
-        tbslen: size_t,
+        tbslen: usize,
     ) -> c_int;
     pub fn EVP_PKEY_verify_init(ctx: *mut EVP_PKEY_CTX) -> c_int;
 
@@ -650,33 +657,33 @@ extern "C" {
     pub fn EVP_PKEY_verify(
         ctx: *mut EVP_PKEY_CTX,
         sig: *const c_uchar,
-        siglen: size_t,
+        siglen: usize,
         tbs: *const c_uchar,
-        tbslen: size_t,
+        tbslen: usize,
     ) -> c_int;
     pub fn EVP_PKEY_encrypt_init(ctx: *mut EVP_PKEY_CTX) -> c_int;
     pub fn EVP_PKEY_encrypt(
         ctx: *mut EVP_PKEY_CTX,
         pout: *mut c_uchar,
-        poutlen: *mut size_t,
+        poutlen: *mut usize,
         pin: *const c_uchar,
-        pinlen: size_t,
+        pinlen: usize,
     ) -> c_int;
     pub fn EVP_PKEY_decrypt_init(ctx: *mut EVP_PKEY_CTX) -> c_int;
     pub fn EVP_PKEY_decrypt(
         ctx: *mut EVP_PKEY_CTX,
         pout: *mut c_uchar,
-        poutlen: *mut size_t,
+        poutlen: *mut usize,
         pin: *const c_uchar,
-        pinlen: size_t,
+        pinlen: usize,
     ) -> c_int;
     pub fn EVP_PKEY_verify_recover_init(ctx: *mut EVP_PKEY_CTX) -> c_int;
     pub fn EVP_PKEY_verify_recover(
         ctx: *mut EVP_PKEY_CTX,
         rout: *mut c_uchar,
-        routlen: *mut size_t,
+        routlen: *mut usize,
         sig: *const c_uchar,
-        siglen: size_t,
+        siglen: usize,
     ) -> c_int;
 
     #[cfg(ossl300)]
@@ -685,9 +692,9 @@ extern "C" {
     pub fn EVP_PKEY_encapsulate(
         ctx: *mut EVP_PKEY_CTX,
         wrappedkey: *mut c_uchar,
-        wrappedkeylen: *mut size_t,
+        wrappedkeylen: *mut usize,
         genkey: *mut c_uchar,
-        genkeylen: *mut size_t,
+        genkeylen: *mut usize,
     ) -> c_int;
 
     #[cfg(ossl300)]
@@ -696,9 +703,9 @@ extern "C" {
     pub fn EVP_PKEY_decapsulate(
         ctx: *mut EVP_PKEY_CTX,
         genkey: *mut c_uchar,
-        genkeylen: *mut size_t,
+        genkeylen: *mut usize,
         wrappedkey: *const c_uchar,
-        wrappedkeylen: size_t,
+        wrappedkeylen: usize,
     ) -> c_int;
 }
 
@@ -715,24 +722,24 @@ cfg_if! {
             pub fn EVP_PKEY_get_raw_public_key(
                 pkey: *const EVP_PKEY,
                 ppub: *mut c_uchar,
-                len: *mut size_t,
+                len: *mut usize,
             ) -> c_int;
             pub fn EVP_PKEY_new_raw_public_key(
                 ttype: c_int,
                 e: *mut ENGINE,
                 key: *const c_uchar,
-                keylen: size_t,
+                keylen: usize,
             ) -> *mut EVP_PKEY;
             pub fn EVP_PKEY_get_raw_private_key(
                 pkey: *const EVP_PKEY,
                 ppriv: *mut c_uchar,
-                len: *mut size_t,
+                len: *mut usize,
             ) -> c_int;
             pub fn EVP_PKEY_new_raw_private_key(
                 ttype: c_int,
                 e: *mut ENGINE,
                 key: *const c_uchar,
-                keylen: size_t,
+                keylen: usize,
             ) -> *mut EVP_PKEY;
         }
     }
@@ -746,14 +753,14 @@ cfg_if! {
                 keytype: *const c_char,
                 propq: *const c_char,
                 key: *const c_uchar,
-                keylen: size_t
+                keylen: usize
             ) -> *mut EVP_PKEY;
             pub fn EVP_PKEY_new_raw_public_key_ex(
                 ctx: *mut OSSL_LIB_CTX,
                 keytype: *const c_char,
                 propq: *const c_char,
                 key: *const c_uchar,
-                keylen: size_t
+                keylen: usize
             ) -> *mut EVP_PKEY;
             pub fn EVP_PKEY_is_a(
                 pkey: *const EVP_PKEY,
@@ -781,7 +788,7 @@ cfg_if! {
             pub fn EVP_PKEY_get_size_t_param(
                 pkey: *const EVP_PKEY,
                 key_name: *const c_char,
-                out: *mut size_t,
+                out: *mut usize,
             ) -> c_int;
             pub fn EVP_PKEY_get_bn_param(
                 pkey: *const EVP_PKEY,
@@ -792,15 +799,15 @@ cfg_if! {
                 pkey: *const EVP_PKEY,
                 key_name: *const c_char,
                 str: *mut c_char,
-                max_buf_sz: size_t,
-                out_len: *mut size_t,
+                max_buf_sz: usize,
+                out_len: *mut usize,
             ) -> c_int;
             pub fn EVP_PKEY_get_octet_string_param(
                 pkey: *const EVP_PKEY,
                 key_name: *const c_char,
                 buf: *mut c_uchar,
-                max_buf_sz: size_t,
-                out_len: *mut size_t,
+                max_buf_sz: usize,
+                out_len: *mut usize,
             ) -> c_int;
 
             pub fn EVP_PKEY_settable_params(pkey: *const EVP_PKEY) -> *const OSSL_PARAM;
@@ -813,7 +820,7 @@ cfg_if! {
             pub fn EVP_PKEY_set_size_t_param(
                 pkey: *mut EVP_PKEY,
                 key_name: *const c_char,
-                in_val: size_t,
+                in_val: usize,
             ) -> c_int;
             pub fn EVP_PKEY_set_bn_param(
                 pkey: *mut EVP_PKEY,
@@ -829,7 +836,7 @@ cfg_if! {
                 pkey: *mut EVP_PKEY,
                 key_name: *const c_char,
                 buf: *const c_uchar,
-                bsize: size_t,
+                bsize: usize,
             ) -> c_int;
             pub fn EVP_SIGNATURE_free(s: *mut EVP_SIGNATURE);
             pub fn EVP_SIGNATURE_up_ref(s: *mut EVP_SIGNATURE) -> c_int;
@@ -862,13 +869,13 @@ cfg_if! {
             pub fn EVP_MAC_CTX_get_params(ctx: *mut EVP_MAC_CTX, params: *mut OSSL_PARAM) -> c_int;
             pub fn EVP_MAC_CTX_set_params(ctx: *mut EVP_MAC_CTX, params: *const OSSL_PARAM) -> c_int;
 
-            pub fn EVP_MAC_CTX_get_mac_size(ctx: *mut EVP_MAC_CTX) -> size_t;
-            pub fn EVP_MAC_CTX_get_block_size(ctx: *mut EVP_MAC_CTX) -> size_t;
+            pub fn EVP_MAC_CTX_get_mac_size(ctx: *mut EVP_MAC_CTX) -> usize;
+            pub fn EVP_MAC_CTX_get_block_size(ctx: *mut EVP_MAC_CTX) -> usize;
 
-            pub fn EVP_MAC_init(ctx: *mut EVP_MAC_CTX, key: *const c_uchar, keylen: size_t, params: *const OSSL_PARAM) -> c_int;
-            pub fn EVP_MAC_update(ctx: *mut EVP_MAC_CTX, data: *const c_uchar, datalen: size_t) -> c_int;
-            pub fn EVP_MAC_final(ctx: *mut EVP_MAC_CTX, out: *mut c_uchar, outl: *mut size_t, outsize: size_t) -> c_int;
-            pub fn EVP_MAC_finalXOF(ctx: *mut EVP_MAC_CTX, out: *mut c_uchar, outsize: size_t) -> c_int;
+            pub fn EVP_MAC_init(ctx: *mut EVP_MAC_CTX, key: *const c_uchar, keylen: usize, params: *const OSSL_PARAM) -> c_int;
+            pub fn EVP_MAC_update(ctx: *mut EVP_MAC_CTX, data: *const c_uchar, datalen: usize) -> c_int;
+            pub fn EVP_MAC_final(ctx: *mut EVP_MAC_CTX, out: *mut c_uchar, outl: *mut usize, outsize: usize) -> c_int;
+            pub fn EVP_MAC_finalXOF(ctx: *mut EVP_MAC_CTX, out: *mut c_uchar, outsize: usize) -> c_int;
 
             pub fn EVP_MAC_gettable_params(mac: *const EVP_MAC) -> *const OSSL_PARAM;
             pub fn EVP_MAC_gettable_ctx_params(mac: *const EVP_MAC) -> *const OSSL_PARAM;

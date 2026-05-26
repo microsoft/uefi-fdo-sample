@@ -156,4 +156,24 @@ fn main() {
             println!("cargo:rustc-cfg=ossl350");
         }
     }
+	
+	println!("cargo:rustc-link-search=native=c:\\dev\\lib");
+	println!("cargo:rustc-link-lib=static=BaseCryptLib");
+
+	
+	
+
+	println!("cargo:rustc-link-search=native=c:\\dev\\lib");
+	println!("cargo:rustc-link-lib=static=ssl");
+	println!("cargo:rustc-link-lib=static=BaseLib");
+	println!("cargo:rustc-link-lib=static=BaseMemoryLib");
+	println!("cargo:rustc-link-lib=static=UefiMemoryLib");
+	println!("cargo:rustc-link-lib=static=BaseMemoryLibSse2");
+	println!("cargo:rustc-link-lib=static=BaseDebugPrintErrorLevelLib");
+	println!("cargo:rustc-link-lib=static=UefiDebugLibConOut");
+	println!("cargo:rustc-link-lib=static=UefiBootServicesTableLib");
+	println!("cargo:rustc-link-lib=static=BasePrintLib");
+    println!("cargo:rustc-link-lib=static=UefiMemoryAllocationLib");
+	
+	
 }
