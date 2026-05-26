@@ -1,81 +1,82 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+//
 // Copyright (c) Microsoft Corporation.
-// Licensed under the MIT License.
 
-use uefi::CString16;
-use crate::{guid, Guid};
-use uefi::fs::file_system::{FileSystem, FileSystemResult};
+//! Convenience wrappers around [`uefi::fs::FileSystem`] that target the
+//! `SimpleFileSystem` the running EFI image was loaded from.
+
+#![cfg(feature = "alloc")]
+
 use alloc::string::String;
-use crate::proto::media::fs::SimpleFileSystem;
-use uefi::boot::{self, ScopedProtocol,SearchType,HandleBuffer};
 use alloc::vec::Vec;
 
+use uefi::boot::{self, ScopedProtocol};
+use uefi::fs::{
+    Error as FsError, FileSystem, FileSystemResult, IoError, IoErrorContext, PathBuf,
+};
+use uefi::proto::media::fs::SimpleFileSystem;
+use uefi::{CString16, Status};
 
-/// Find a 'SimpleFileSystem' handle
-fn find_simple_file_system() -> ScopedProtocol<SimpleFileSystem> {
-    let SimpleFileSystemGUID: Guid = guid!("964e5b22-6459-11d2-8e39-00a0c969723b");
-    let handles:HandleBuffer = match boot::locate_handle_buffer(SearchType::ByProtocol(&SimpleFileSystemGUID)){
-        Ok(handles) => handles,
-        Err(err) => {
-            log::info!("Panic: Failed to get handles for `SimpleFileSystem` protocol: {:?}",err);
-            panic!("Failed to get handles for `SimpleFileSystem` protocol");
-        }
-    };
-    //log::info!("Number of handles is {}", handles.len());
-    for &handle in handles.iter() {
-        /*Returning a handle when getting one. Will revisit it later*/
-        let sfs = boot::open_protocol_exclusive::<SimpleFileSystem>(handle)
-                 .expect("Failed to get simple file system");
-        return sfs;
-    }
-    panic!("Failed to a SimpleFileSystem handle");
+/// Open the `SimpleFileSystem` that the currently-running EFI image was
+/// loaded from.
+fn image_file_system() -> FileSystemResult<ScopedProtocol<SimpleFileSystem>> {
+    boot::get_image_file_system(boot::image_handle()).map_err(|err| {
+        log::info!(
+            "helper: get_image_file_system() failed: {:?}",
+            err.status()
+        );
+        FsError::Io(IoError {
+            path: PathBuf::new(),
+            context: IoErrorContext::OpenError,
+            uefi_error: err,
+        })
+    })
 }
 
-///This function creates a  directory.
+/// Convert a `&str` path to a [`CString16`], mapping conversion errors
+/// to a [`FileSystemResult`] error
+fn to_cstring16(path: &str) -> FileSystemResult<CString16> {
+    CString16::try_from(path).map_err(|_| {
+        log::info!("helper: invalid UCS-2 characters in path: {path:?}");
+        FsError::Io(IoError {
+            path: PathBuf::new(),
+            context: IoErrorContext::OpenError,
+            uefi_error: Status::INVALID_PARAMETER.into(),
+        })
+    })
+}
+
+/// Create a directory at `path` on the image's filesystem.
 pub fn create_dir(path: &str) -> FileSystemResult<()> {
-    let path: CString16 = CString16::try_from(path).unwrap();
-    let fs: ScopedProtocol<SimpleFileSystem> = find_simple_file_system();
-    let mut fs = FileSystem::new(fs);
-    let _ = fs.create_dir(path.as_ref());
-    drop(fs);
-    Ok(())
+    let path = to_cstring16(path)?;
+    let sfs = image_file_system()?;
+    FileSystem::new(sfs).create_dir(path.as_ref())
 }
 
-///This function reads content of a file.
+/// Read the entire contents of `path` into a byte vector.
 pub fn read(path: &str) -> FileSystemResult<Vec<u8>> {
-    let path: CString16 = CString16::try_from(path).unwrap();
-    let fs: ScopedProtocol<SimpleFileSystem> = find_simple_file_system();
-    let mut fs = FileSystem::new(fs);
-    let data_buffer = fs.read(path.as_ref());
-    drop(fs);
-    return data_buffer;
+    let path = to_cstring16(path)?;
+    let sfs = image_file_system()?;
+    FileSystem::new(sfs).read(path.as_ref())
 }
 
-///This function reads content of a file to a string.
+/// Read the entire contents of `path` as a UTF-8 string.
 pub fn read_to_string(path: &str) -> FileSystemResult<String> {
-    let path: CString16 = CString16::try_from(path).unwrap();
-    let fs: ScopedProtocol<SimpleFileSystem> = find_simple_file_system();
-    let mut fs = FileSystem::new(fs);
-    let data_buffer = fs.read_to_string(path.as_ref());
-    drop(fs);
-    return data_buffer;
+    let path = to_cstring16(path)?;
+    let sfs = image_file_system()?;
+    FileSystem::new(sfs).read_to_string(path.as_ref())
 }
 
-///This function writes content to a file.
+/// Write `databuf` to `path`, replacing existing contents.
 pub fn write(path: &str, databuf: Vec<u8>) -> FileSystemResult<()> {
-    let path: CString16 = CString16::try_from(path).unwrap();
-    let fs: ScopedProtocol<SimpleFileSystem> = find_simple_file_system();
-    let mut fs = FileSystem::new(fs);
-    let data_buffer = fs.write(path.as_ref(), &databuf);
-    drop(fs);
-    return data_buffer;
+    let path = to_cstring16(path)?;
+    let sfs = image_file_system()?;
+    FileSystem::new(sfs).write(path.as_ref(), &databuf)
 }
 
-///This function removes a file.
+/// Remove the file at `path`.
 pub fn remove_file(path: &str) -> FileSystemResult<()> {
-    let path: CString16 = CString16::try_from(path).unwrap();
-    let fs: ScopedProtocol<SimpleFileSystem> = find_simple_file_system();
-    let mut fs = FileSystem::new(fs);
-    let _ = fs.remove_file(path.as_ref());
-    drop(fs);
-    Ok(())
+    let path = to_cstring16(path)?;
+    let sfs = image_file_system()?;
+    FileSystem::new(sfs).remove_file(path.as_ref())
 }

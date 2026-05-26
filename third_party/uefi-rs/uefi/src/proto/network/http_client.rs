@@ -1,5 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+//
 // Copyright (c) Microsoft Corporation.
-// Licensed under the MIT License.
 
 
 #![cfg(feature = "alloc")]
@@ -82,7 +83,7 @@ impl HttpClient {
 
             ConfigData: HttpConfigData {
                 http_version: HttpVersion::HTTP_VERSION_11,
-                time_out_millisec: 0,
+                time_out_millisec: 30000,
                 local_addr_is_ipv6: false.into(),
                 access_point: HttpAccessPoint { ipv4_node: ptr::null() },
             },
