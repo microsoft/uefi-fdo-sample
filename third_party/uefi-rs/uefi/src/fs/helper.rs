@@ -48,9 +48,18 @@ fn to_cstring16(path: &str) -> FileSystemResult<CString16> {
 
 /// Create a directory at `path` on the image's filesystem.
 pub fn create_dir(path: &str) -> FileSystemResult<()> {
+<<<<<<< HEAD
     let path = to_cstring16(path)?;
     let sfs = image_file_system()?;
     FileSystem::new(sfs).create_dir(path.as_ref())
+=======
+    let path: CString16 = CString16::try_from(path).unwrap();
+    let fs: ScopedProtocol<SimpleFileSystem> = find_simple_file_system();
+    let mut fs = FileSystem::new(fs);
+    let result = fs.create_dir(path.as_ref());
+    drop(fs);
+    result
+>>>>>>> 5c23e23d92ac5a7cea490fc474202b868c7a2573
 }
 
 /// Read the entire contents of `path` into a byte vector.
@@ -76,7 +85,16 @@ pub fn write(path: &str, databuf: Vec<u8>) -> FileSystemResult<()> {
 
 /// Remove the file at `path`.
 pub fn remove_file(path: &str) -> FileSystemResult<()> {
+<<<<<<< HEAD
     let path = to_cstring16(path)?;
     let sfs = image_file_system()?;
     FileSystem::new(sfs).remove_file(path.as_ref())
+=======
+    let path: CString16 = CString16::try_from(path).unwrap();
+    let fs: ScopedProtocol<SimpleFileSystem> = find_simple_file_system();
+    let mut fs = FileSystem::new(fs);
+    let result = fs.remove_file(path.as_ref());
+    drop(fs);
+    return result;
+>>>>>>> 5c23e23d92ac5a7cea490fc474202b868c7a2573
 }
