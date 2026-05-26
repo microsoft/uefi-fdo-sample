@@ -152,15 +152,15 @@ mod test;
 pub static _gPcd_FixedAtBuild_PcdVerifyNodeInList: bool = false;
 
 #[no_mangle]
-pub static _gPcd_FixedAtBuild_PcdMaximumLinkedListLength: bool = false;
+pub static _gPcd_FixedAtBuild_PcdMaximumLinkedListLength: u32 = 1000000;
 
 #[no_mangle]
-pub static _gPcd_FixedAtBuild_PcdMaximumAsciiStringLength: bool = false;
+pub static _gPcd_FixedAtBuild_PcdMaximumAsciiStringLength: u32 = 1000000;
 
 #[no_mangle]
-pub static _gPcd_FixedAtBuild_PcdMaximumUnicodeStringLength: bool = false;
+pub static _gPcd_FixedAtBuild_PcdMaximumUnicodeStringLength: u32 = 1000000;
 
-
+#[repr(C)]
 pub struct UefiGuid {
     id1: u32,
     id2: u16,
