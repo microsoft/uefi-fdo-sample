@@ -29,7 +29,7 @@ hashbrown = { version = "0.14", features = ["serde"] }
 http = "0.2"
 uefi-raw = { path = "../uefi-raw" }
 uefi = { path = "../uefi", features = ["alloc", "global_allocator", "logger"] }
-openssl-kdf = { version = "0.4.2", path = "../openssl-kdf", features = ["allow_custom"] }
+openssl-kdf = { version = "0.4.2", path = "../../rust-openssl-kdf", features = ["allow_custom"] }
 
 
 [features]
@@ -37,7 +37,7 @@ openssl-kdf = { version = "0.4.2", path = "../openssl-kdf", features = ["allow_c
 use_noninteroperable_kdf = []
 
 [build-dependencies]
-openssl-kdf = { version = "0.4.2", path = "../openssl-kdf", features = ["allow_custom"] }
+openssl-kdf = { version = "0.4.2", path = "../../rust-openssl-kdf", features = ["allow_custom"] }
 
 [dev-dependencies]
 maplit = "1.0"
