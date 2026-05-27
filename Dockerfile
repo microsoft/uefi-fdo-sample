@@ -1,3 +1,6 @@
+# Copyright (c) Microsoft Corporation.
+# Licensed under the MIT License.
+
 # escape=`
 FROM mcr.microsoft.com/windows/server:ltsc2022
 

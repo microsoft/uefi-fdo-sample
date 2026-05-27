@@ -1,4 +1,7 @@
 @echo on
+REM Copyright (c) Microsoft Corporation.
+REM Licensed under the MIT License.
+
 setlocal EnableExtensions EnableDelayedExpansion
 
 REM ===========================================================================
