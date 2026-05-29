@@ -1,5 +1,4 @@
 use super::*;
-use libc::*;
 
 /* OpenSSL 3.* only */
 

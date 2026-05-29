@@ -1,4 +1,3 @@
-use libc::*;
 use std::ptr;
 
 use super::super::*;
