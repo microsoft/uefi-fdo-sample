@@ -667,9 +667,11 @@ HttpBootBootIsoFromBuffer (
 
   //
   // On success, StartImage typically does not return.
-  // If it does, treat that as failure and clean up the RAM Disk.
+  // If it does, treat that as failure and clean up the loaded image and
+  // RAM Disk.
   //
   Status = gBS->StartImage (LoadedImageHandle, NULL, NULL);
+  gBS->UnloadImage (LoadedImageHandle);
 
   RamDisk->Unregister (RamDiskDevicePath);
   return EFI_ERROR (Status) ? Status : EFI_LOAD_ERROR;
