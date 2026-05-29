@@ -16,7 +16,7 @@ permissions:
 
 jobs:
   build-uefi:
-    runs-on: self-hosted
+    runs-on: [self-hosted, windows, x64]
     name: Build UEFI in Windows Docker Container
 
     env:

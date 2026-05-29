@@ -132,7 +132,6 @@ copy %WORKSPACE%\Build\FdoLibs\DEBUG_VS2022\X64\NetworkPkg\Library\DxeHttpIoLib\
 copy %WORKSPACE%\Build\FdoLibs\DEBUG_VS2022\X64\NetworkPkg\Library\DxeDpcLib\DxeDpcLib\OUTPUT\DxeDpcLib.lib c:\dev\lib
 
 mklink c:\dev\lib\libBaseCryptLib.a c:\dev\lib\BaseCryptLib.lib
-mklink c:\dev\lib\libLibC.a c:\dev\lib\LibC.lib
 mklink c:\dev\lib\libBaseRngLib.a c:\dev\lib\BaseRngLib.lib
 mklink c:\dev\lib\libBaseMemoryLib.a c:\dev\lib\BaseMemoryLib.lib
 mklink c:\dev\lib\libBaseMemoryLibSse2.a c:\dev\lib\BaseMemoryLibSse2.lib
