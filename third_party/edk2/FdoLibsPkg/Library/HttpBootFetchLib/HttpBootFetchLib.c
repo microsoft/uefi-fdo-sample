@@ -213,7 +213,7 @@ HttpBootFetchInternal (
     goto Exit;
   }
 
-  for (RedirectCount = 0; RedirectCount <= HTTP_BOOT_FETCH_MAX_REDIRECTS; RedirectCount++) {
+  for (RedirectCount = 0; RedirectCount < HTTP_BOOT_FETCH_MAX_REDIRECTS; RedirectCount++) {
     EFI_HTTP_REQUEST_DATA   Request;
     EFI_HTTP_HEADER         Headers[3];
     HTTP_IO_RESPONSE_DATA   Response;
