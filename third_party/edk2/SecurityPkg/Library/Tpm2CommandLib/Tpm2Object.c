@@ -958,7 +958,7 @@ Tpm2Create(
   Buffer         = (UINT8 *)&RecvBuffer.OutPrivate.size;
   OutPrivateSize = SwapBytes16 (ReadUnaligned16 ((UINT16 *)Buffer));
   Buffer        += sizeof (UINT16);
-  if (OutPrivateSize > sizeof (TPM2B_PRIVATE)) {
+  if (OutPrivateSize > sizeof (_PRIVATE)) {
     DEBUG ((DEBUG_ERROR, "TPM2Create - OutPrivateSize error %x\n", OutPrivateSize));
     return EFI_DEVICE_ERROR;
   }
@@ -998,12 +998,6 @@ Tpm2Create(
   }
   Buffer += CreationTktDgstSize;
 
-  NameSize = SwapBytes16 (ReadUnaligned16 ((UINT16 *)Buffer));
-  Buffer += sizeof (UINT16);
-  if (NameSize > sizeof (TPMU_NAME)) {
-    DEBUG ((DEBUG_ERROR, "TPM2Create - NameSize error %x\n", NameSize));
-    return EFI_DEVICE_ERROR;
-  }
 
   //
   // Return the response
