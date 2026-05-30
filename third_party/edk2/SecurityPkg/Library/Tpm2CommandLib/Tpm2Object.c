@@ -535,7 +535,6 @@ Tpm2Create(
   UINT16                  OutPublicSize, OutPrivateSize;
   UINT16                  CreationDataSize;
   UINT16                  CreationHashSize;
-  UINT16                  NameSize;
   UINT16                  CreationTktDgstSize, u16Buf, u16Size;
   UINT16                  PublicAreaType, SchemeAlg, SymAlgorithm, BufSize, Algorithm;
   UINT32                  Count, ObjectAttributes;
