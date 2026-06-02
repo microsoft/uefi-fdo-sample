@@ -79,4 +79,23 @@ fn main() {
         );
     }
     println!("cargo:rustc-link-lib=crypto");
+    println!("cargo:rustc-link-lib=static=BaseLib");
+    println!("cargo:rustc-link-lib=static=BaseRngLib");
+    println!("cargo:rustc-link-lib=static=BaseMemoryLib");
+    println!("cargo:rustc-link-lib=static=UefiMemoryLib");
+    println!("cargo:rustc-link-lib=static=UefiMemoryAllocationLib");
+    println!("cargo:rustc-link-lib=static=BaseCryptLib");
+    println!("cargo:rustc-link-lib=static=BaseDebugPrintErrorLevelLib");
+    println!("cargo:rustc-link-lib=static=UefiDebugLibConOut");
+    println!("cargo:rustc-link-lib=static=UefiBootServicesTableLib");
+    println!("cargo:rustc-link-lib=static=UefiRuntimeServicesTableLib");
+    println!("cargo:rustc-link-lib=static=BasePrintLib");
+    println!("cargo:rustc-link-lib=static=UefiLib");
+    println!("cargo:rustc-link-lib=static=UefiDevicePathLib");
+    println!("cargo:rustc-link-lib=static=DxeHttpLib");
+    println!("cargo:rustc-link-lib=static=DxeNetLib");
+    println!("cargo:rustc-link-lib=static=Tpm2CommandLib");
+    println!("cargo:rustc-link-lib=static=Tpm2DeviceLibTcg2");
+    println!("cargo:rustc-link-lib=static=DxeServicesLib");
+    println!("cargo:rustc-link-lib=static=HttpBootFetchLib");
 }

@@ -1,6 +1,6 @@
 #![allow(unused)]
 
-use libc::c_int;
+use core::ffi::c_int;
 use openssl::error::ErrorStack;
 
 pub(super) fn cvt_p<T>(r: *mut T) -> Result<*mut T, ErrorStack> {
