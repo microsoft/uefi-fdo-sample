@@ -22,6 +22,7 @@ REM ---------------------------------------------------------------------------
 echo === Initializing submodules ===
 git config --global core.longpaths true
 cd /d C:\code\third_party\edk2
+if errorlevel 1 (echo ERROR: missing C:\code\third_party\edk2 & exit /b 1)
 git submodule update --init --recursive --depth 1 --jobs 8 --progress
 if errorlevel 1 exit /b %errorlevel%
 

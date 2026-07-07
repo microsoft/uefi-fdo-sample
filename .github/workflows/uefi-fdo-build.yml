@@ -22,9 +22,12 @@ jobs:
     env:
       IMAGE_NAME: win2022-rust-efi-fdo
       CONTAINER_NAME: win-rust-dev-${{ github.run_id }}-${{ github.run_attempt }}
+      # Persistent host-side cache for the VS Build Tools offline layout.
+      # Kept OUTSIDE the workspace so 'clean: true' on checkout cannot wipe it.
+      VS_LAYOUT_CACHE: C:\vs-layout-cache
 
     steps:
-    - name: Checkout uefi-fdo-sample
+    - name: Checkout uefi-fdo-sample-x86
       uses: actions/checkout@v5
       with:
         fetch-depth: 1
@@ -37,6 +40,95 @@ jobs:
         registry: ghcr.io
         username: ${{ github.actor }}
         password: ${{ secrets.GITHUB_TOKEN }}
+
+    # -----------------------------------------------------------------
+    # Build the VS Build Tools OFFLINE LAYOUT on the runner HOST (which
+    # has internet). Online installs inside the container fail with exit
+    # code 5008. The layoutbundles a matching engine + payloads 
+    # so the Dockerfile install can run with --noWeb --noUpdateInstaller
+    # and needs no self-update.
+    #
+    # The layout is cached on a fixed host path ($VS_LAYOUT_CACHE),
+    # then robocopied into the build context (workspace)
+    # so the Dockerfile's 'COPY vslayout' can read it.
+    # -----------------------------------------------------------------
+    - name: Prepare VS Build Tools offline layout
+      shell: powershell
+      run: |
+        $ErrorActionPreference = 'Stop'
+        $ProgressPreference    = 'SilentlyContinue'
+
+        $cache  = $env:VS_LAYOUT_CACHE
+        $dest   = Join-Path $env:GITHUB_WORKSPACE 'vslayout'
+        $boot   = Join-Path $env:TEMP 'vs_buildtools.exe'
+        $log    = Join-Path $env:TEMP 'vs_layout_logs'
+
+        # Components MUST match the Dockerfile's --add list exactly, otherwise
+        # the offline (--noWeb) install would try to fetch missing components.
+        $components = @(
+          'Microsoft.VisualStudio.Component.VC.Redist.14.Latest',
+          'Microsoft.VisualStudio.ComponentGroup.NativeDesktop.Core',
+          'Microsoft.VisualStudio.Component.VC.CMake.Project',
+          'Microsoft.VisualStudio.Component.VC.CoreBuildTools',
+          'Microsoft.VisualStudio.Component.VC.Tools.x86.x64',
+          'Microsoft.VisualStudio.Component.Windows11SDK.22621',
+          'Microsoft.VisualStudio.Component.VC.ASAN',
+          'Microsoft.VisualStudio.Component.VC.Modules.x86.x64',
+          'Microsoft.VisualStudio.Component.VC.Llvm.Clang'
+        )
+
+        New-Item -ItemType Directory -Force -Path $cache, $log | Out-Null
+
+        # Pinn fixed-version 17.14.35 bootstrapper
+        $bootUrl = 'https://download.visualstudio.microsoft.com/download/pr/2ae938ff-cbb6-4e4d-990c-7794a7a03745/650517f804f6b1fc7d1e274202ee43e2d027cbdbf9376a8e94c7c5bb32abfd99/vs_BuildTools.exe'
+        $expected = '650517f804f6b1fc7d1e274202ee43e2d027cbdbf9376a8e94c7c5bb32abfd99'
+        for ($i=1; $i -le 5; $i++) {
+          try { Invoke-WebRequest -Uri $bootUrl -OutFile $boot; break }
+          catch { if ($i -eq 5) { throw }; Start-Sleep -Seconds (5*$i) }
+        }
+        if ((Get-FileHash $boot -Algorithm SHA256).Hash -ne $expected) { throw "hash mismatch for $boot" }
+        $sig = Get-AuthenticodeSignature $boot
+        if ($sig.Status -ne 'Valid') { throw "Invalid signature on $boot : $($sig.Status)" }
+        if ($sig.SignerCertificate.Subject -notlike '*Microsoft Corporation*') { throw "Unexpected signer: $($sig.SignerCertificate.Subject)" }
+
+        # Build/refresh the layout on the HOST. --layout is incremental: it only
+        # downloads payloads that are missing from $cache.
+        $layoutArgs = @('--layout', $cache, '--lang', 'en-US', '--quiet', '--log', (Join-Path $log 'layout.log'))
+        foreach ($c in $components) { $layoutArgs += @('--add', $c) }
+
+        Write-Host "Creating/updating VS layout at $cache ..."
+        $p = Start-Process -FilePath $boot -ArgumentList $layoutArgs -PassThru -Wait
+        Write-Host "vs_buildtools --layout exit code = $($p.ExitCode)"
+
+        if ($p.ExitCode -ne 0) {
+          Write-Host '===== VS layout logs (tail) ====='
+          Get-ChildItem -Path $log -Filter '*.log' -ErrorAction SilentlyContinue |
+            Sort-Object LastWriteTime -Descending | Select-Object -First 5 | ForEach-Object {
+              Write-Host ('----- {0} -----' -f $_.FullName)
+              Get-Content $_.FullName -Tail 100 -ErrorAction SilentlyContinue
+            }
+          # Also dump any dd_*.log the bootstrapper may have written to %TEMP%.
+          Get-ChildItem -Path $env:TEMP -Filter 'dd_*.log' -ErrorAction SilentlyContinue |
+            Sort-Object LastWriteTime -Descending | Select-Object -First 5 | ForEach-Object {
+              Write-Host ('----- {0} -----' -f $_.FullName)
+              Get-Content $_.FullName -Tail 100 -ErrorAction SilentlyContinue
+            }
+          throw "VS --layout failed with exit code $($p.ExitCode)"
+        }
+
+        if (-not (Test-Path (Join-Path $cache 'vs_buildtools.exe'))) { throw "Layout bootstrapper missing after --layout." }
+
+        # Copy the cached layout into the build context (workspace) for COPY.
+        # Remove any prior 'vslayout' first (including a stale junction from an
+        # earlier attempt) so robocopy always lands on a clean real directory.
+        if (Test-Path $dest) {
+          $item = Get-Item $dest -Force
+          if ($item.LinkType) { cmd /c rmdir "$dest" } else { Remove-Item -Path $dest -Recurse -Force }
+        }
+        robocopy $cache $dest /E /NFL /NDL /NJH /NJS /NP | Out-Null
+        if ($LASTEXITCODE -ge 8) { Write-Error "Robocopy of VS layout failed (rc=$LASTEXITCODE)"; exit $LASTEXITCODE }
+        Write-Host "VS layout staged at $dest"
+        exit 0
 
     # -----------------------------------------------------------------
     # Cached image build:
@@ -54,7 +146,7 @@ jobs:
         $exists = docker images -q $taggedImage
         if ([string]::IsNullOrWhiteSpace($exists)) {
           Write-Host "Building $taggedImage ..."
-          docker build --tag $taggedImage --file Dockerfile .
+          docker build  --no-cache --tag $taggedImage --file Dockerfile .
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
         } else {
           Write-Host "Reusing cached image $taggedImage"
