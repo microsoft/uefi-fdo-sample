@@ -1,0 +1,18 @@
+// /** @file
+// HTTP fetch and ISO boot helper library.
+//
+// Copyright (c) Microsoft Corporation.
+// SPDX-License-Identifier: BSD-2-Clause-Patent
+// **/
+
+#langdef en-US "english"
+
+#string STR_MODULE_ABSTRACT
+#language en-US
+"HTTP fetch and ISO boot helper library."
+
+#string STR_MODULE_DESCRIPTION
+#language en-US
+"Provides generic HTTP/HTTPS download helpers and optional ISO boot support "
+"through the RAM Disk protocol and UefiBootManagerLib. Intended for firmware "
+"provisioning flows that download arbitrary payloads and may boot OS images."
