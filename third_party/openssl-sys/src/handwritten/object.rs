@@ -1,4 +1,11 @@
-use libc::*;
+use core::ffi::c_long;
+use core::ffi::c_int;
+use core::ffi::c_ulonglong;
+use core::ffi::c_ulong;
+use core::ffi::c_uint;
+use core::ffi::c_void;
+use core::ffi::c_char;
+use core::ffi::c_uchar;
 
 use super::super::*;
 
@@ -16,15 +23,15 @@ extern "C" {
 
     pub fn OBJ_find_sigid_algs(signid: c_int, pdig_nid: *mut c_int, ppkey_nid: *mut c_int)
         -> c_int;
-    pub fn OBJ_sn2nid(sn: *const libc::c_char) -> libc::c_int;
-    pub fn OBJ_txt2obj(s: *const libc::c_char, no_name: libc::c_int) -> *mut ASN1_OBJECT;
+    pub fn OBJ_sn2nid(sn: *const core::ffi::c_char) -> core::ffi::c_int;
+    pub fn OBJ_txt2obj(s: *const core::ffi::c_char, no_name: core::ffi::c_int) -> *mut ASN1_OBJECT;
     pub fn OBJ_create(
-        oid: *const libc::c_char,
-        sn: *const libc::c_char,
-        ln: *const libc::c_char,
+        oid: *const core::ffi::c_char,
+        sn: *const core::ffi::c_char,
+        ln: *const core::ffi::c_char,
     ) -> c_int;
     #[cfg(ossl111)]
-    pub fn OBJ_length(obj: *const ASN1_OBJECT) -> libc::size_t;
+    pub fn OBJ_length(obj: *const ASN1_OBJECT) -> usize;
     #[cfg(ossl111)]
     pub fn OBJ_get0_data(obj: *const ASN1_OBJECT) -> *const c_uchar;
     pub fn OBJ_cmp(a: *const ASN1_OBJECT, b: *const ASN1_OBJECT) -> c_int;

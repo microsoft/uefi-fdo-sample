@@ -1,6 +1,14 @@
 use super::super::*;
-use libc::*;
+use core::ffi::c_long;
+use core::ffi::c_int;
+use core::ffi::c_ulonglong;
+use core::ffi::c_ulong;
+use core::ffi::c_uint;
+use core::ffi::c_void;
+use core::ffi::c_char;
+use core::ffi::c_uchar;
 
+#[cfg(not(osslconf = "OPENSSL_NO_DEPRECATED_3_0"))]
 #[repr(C)]
 pub struct AES_KEY {
     // There is some business with AES_LONG which is there to ensure the values here are 32 bits
@@ -8,6 +16,7 @@ pub struct AES_KEY {
     rounds: c_int,
 }
 
+#[cfg(not(osslconf = "OPENSSL_NO_DEPRECATED_3_0"))]
 extern "C" {
     pub fn AES_set_encrypt_key(userKey: *const c_uchar, bits: c_int, key: *mut AES_KEY) -> c_int;
     pub fn AES_set_decrypt_key(userKey: *const c_uchar, bits: c_int, key: *mut AES_KEY) -> c_int;
@@ -16,7 +25,7 @@ extern "C" {
     pub fn AES_ige_encrypt(
         in_: *const c_uchar,
         out: *mut c_uchar,
-        length: size_t,
+        length: usize,
         key: *const AES_KEY,
         ivec: *mut c_uchar,
         enc: c_int,

@@ -1,4 +1,11 @@
-use libc::*;
+use core::ffi::c_long;
+use core::ffi::c_int;
+use core::ffi::c_ulonglong;
+use core::ffi::c_ulong;
+use core::ffi::c_uint;
+use core::ffi::c_void;
+use core::ffi::c_char;
+use core::ffi::c_uchar;
 
 pub const SRTP_AES128_CM_SHA1_80: c_ulong = 0x0001;
 pub const SRTP_AES128_CM_SHA1_32: c_ulong = 0x0002;

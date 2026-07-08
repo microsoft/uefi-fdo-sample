@@ -1,7 +1,13 @@
 //! Base64 encoding support.
 use crate::error::ErrorStack;
 use crate::{cvt_n, LenType};
-use libc::c_int;
+use core::ffi::c_long;
+use core::ffi::c_int;
+use core::ffi::c_ulonglong;
+use core::ffi::c_ulong;
+use core::ffi::c_uint;
+use core::ffi::c_void;
+use core::ffi::c_char;
 use openssl_macros::corresponds;
 
 /// Encodes a slice of bytes to a base64 string.

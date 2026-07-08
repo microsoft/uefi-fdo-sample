@@ -29,7 +29,6 @@
 //! assert!(!eq(&a, &b));
 //! assert!(!eq(&a, &c));
 //! ```
-use libc::size_t;
 use openssl_macros::corresponds;
 
 /// Returns `true` iff `a` and `b` contain the same bytes.
@@ -68,7 +67,7 @@ pub fn eq(a: &[u8], b: &[u8]) -> bool {
         ffi::CRYPTO_memcmp(
             a.as_ptr() as *const _,
             b.as_ptr() as *const _,
-            a.len() as size_t,
+            a.len() as usize,
         )
     };
     ret == 0
