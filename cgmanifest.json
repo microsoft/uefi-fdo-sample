@@ -1,0 +1,155 @@
+{
+  "Registrations": [
+    {
+      "component": {
+        "type": "git",
+        "git": {
+          "repositoryUrl": "https://github.com/fdo-rs/fido-device-onboard-rs.git",
+          "commitHash": "399fdb5b562c10b0a4e01fa183e4057236c379de",
+          "tag": "v0.5.5"
+        }
+      }
+    },
+    {
+      "component": {
+        "type": "git",
+        "git": {
+          "repositoryUrl": "https://github.com/rust-osdev/uefi-rs.git",
+          "commitHash": "f97a48394361dd68fcdb8082b9b14f8e5dc0eea1",
+          "tag": "v0.36.1"
+        }
+      }
+    },
+    {
+      "component": {
+        "type": "git",
+        "git": {
+          "repositoryUrl": "https://github.com/rust-openssl/rust-openssl.git",
+          "commitHash": "78efb65c7866c46a18298384efe06eb05f07c9b8",
+          "tag": "v0.10.77"
+        }
+      }
+    },
+    {
+      "component": {
+        "type": "git",
+        "git": {
+          "repositoryUrl": "https://github.com/rust-openssl/rust-openssl.git",
+          "commitHash": "78efb65c7866c46a18298384efe06eb05f07c9b8",
+          "tag": "v0.9.113"
+        }
+      }
+    },
+    {
+      "component": {
+        "type": "git",
+        "git": {
+          "repositoryUrl": "https://github.com/rust-openssl/rust-openssl.git",
+          "commitHash": "29d993ffaad363b2bfae80434d57d428ef25484d",
+          "tag": "v0.1.1"
+        }
+      }
+    },
+    {
+      "component": {
+        "type": "git",
+        "git": {
+          "repositoryUrl": "https://github.com/puiterwijk/rust-openssl-kdf.git",
+          "commitHash": "23d7ab1d9bd4a974eae405703905aaaf1de42a3e",
+          "tag": "v0.4.2"
+        }
+      }
+    },
+    {
+      "component": {
+        "type": "git",
+        "git": {
+          "repositoryUrl": "https://github.com/rust-random/rand.git",
+          "commitHash": "89a1336b934c68ddce548127c6f8afd910b35a18",
+          "tag": "rand_core-0.6.4"
+        }
+      }
+    },
+    {
+      "component": {
+        "type": "git",
+        "git": {
+          "repositoryUrl": "https://github.com/rust-random/getrandom.git",
+          "commitHash": "ce4144b2c16fe1422037c93e267e6a52336e0834",
+          "tag": "v0.2.16"
+        }
+      }
+    },
+    {
+      "component": {
+        "type": "git",
+        "git": {
+          "repositoryUrl": "https://github.com/tianocore/edk2.git",
+          "commitHash": "46548b1adac82211d8d11da12dd914f41e7aa775",
+          "tag": "edk2-stable202511"
+        }
+      }
+    },
+    {
+      "component": {
+        "type": "git",
+        "git": {
+          "repositoryUrl": "https://github.com/openssl/openssl.git",
+          "commitHash": "aea7aaf2abb04789f5868cbabec406ea43aa84bf",
+          "tag": "openssl-3.5.1"
+        }
+      }
+    },
+    {
+      "component": {
+        "type": "git",
+        "git": {
+          "repositoryUrl": "https://github.com/kkos/oniguruma.git",
+          "commitHash": "4ef89209a239c1aea328cf13c05a2807e5c146d1",
+          "tag": "v6.9.10"
+        }
+      }
+    },
+    {
+      "component": {
+        "type": "git",
+        "git": {
+          "repositoryUrl": "https://github.com/google/brotli.git",
+          "commitHash": "e230f474b87134e8c6c85b630084c612057f253e",
+          "tag": ""
+        }
+      }
+    },
+    {
+      "component": {
+        "type": "git",
+        "git": {
+          "repositoryUrl": "https://github.com/MIPI-Alliance/public-mipi-sys-t.git",
+          "commitHash": "370b5944c046bab043dd8b133727b2135af7747a",
+          "tag": "v1.1+edk2"
+        }
+      }
+    },
+    {
+      "component": {
+        "type": "git",
+        "git": {
+          "repositoryUrl": "https://github.com/DMTF/libspdm.git",
+          "commitHash": "98ef964e1e9a0c39c7efb67143d3a13a819432e0",
+          "tag": "3.6.0"
+        }
+      }
+    },
+    {
+      "component": {
+        "type": "git",
+        "git": {
+          "repositoryUrl": "https://github.com/microsoft/vcpkg.git",
+          "commitHash": "c3867e714dd3a51c272826eea77267876517ed99",
+          "tag": "v2026.03.18"
+        }
+      }
+    }
+  ],
+  "Version": 1
+}

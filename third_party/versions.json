@@ -1,0 +1,62 @@
+{
+  "fido-device-onboard-rs": {
+    "upstream": "https://github.com/fdo-rs/fido-device-onboard-rs",
+    "tag": "v0.5.5",
+    "commit": "399fdb5b562c10b0a4e01fa183e4057236c379de",
+    "date": "2025-05-28"
+  },
+  "uefi-rs": {
+    "upstream": "https://github.com/rust-osdev/uefi-rs",
+    "tag": "v0.36.1",
+    "commit": "f97a48394361dd68fcdb8082b9b14f8e5dc0eea1",
+    "date": "2025-11-05"
+  },
+  "openssl": {
+    "upstream": "https://github.com/rust-openssl/rust-openssl",
+    "tag": "v0.10.77",
+    "commit": "78efb65c7866c46a18298384efe06eb05f07c9b8",
+    "date": "2026-04-12"
+  },
+  "openssl-sys": {
+    "upstream": "https://github.com/rust-openssl/rust-openssl",
+    "tag": "v0.9.113",
+    "commit": "78efb65c7866c46a18298384efe06eb05f07c9b8",
+    "date": "2026-04-12"
+  },
+  "openssl-macros": {
+    "upstream": "https://github.com/rust-openssl/rust-openssl",
+    "tag": "v0.1.1",
+    "commit": "29d993ffaad363b2bfae80434d57d428ef25484d",
+    "date": "2023-04-01"
+  },
+  "rust-openssl-kdf": {
+    "upstream": "https://github.com/puiterwijk/rust-openssl-kdf",
+    "tag": "v0.4.2",
+    "commit": "23d7ab1d9bd4a974eae405703905aaaf1de42a3e",
+    "date": "2023-10-24"
+  },
+  "rand_core": {
+    "upstream": "https://github.com/rust-random/rand",
+    "tag": "rand_core-0.6.4",
+    "commit": "89a1336b934c68ddce548127c6f8afd910b35a18",
+    "date": "2022-09-15"
+  },
+  "getrandom": {
+    "upstream": "https://github.com/rust-random/getrandom",
+    "tag": "v0.2.16",
+    "commit": "ce4144b2c16fe1422037c93e267e6a52336e0834",
+    "date": "2025-04-22"
+  },
+  "edk2": {
+    "upstream": "https://github.com/tianocore/edk2.git",
+    "tag": "edk2-stable202511",
+    "commit": "46548b1adac82211d8d11da12dd914f41e7aa775",
+    "date": "2025-11-21"
+  },
+  "vcpkg": {
+    "upstream": "https://github.com/microsoft/vcpkg",
+    "tag": "v2026.03.18",
+    "commit": "c3867e714dd3a51c272826eea77267876517ed99",
+    "date": "2026-03-18"
+  }
+}
