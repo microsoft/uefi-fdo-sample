@@ -1,5 +1,4 @@
 fn main() {
-    println!("cargo:rustc-link-search=native=c:\\dev\\lib");
     println!("cargo:rustc-link-lib=static=BaseLib");
     println!("cargo:rustc-link-lib=static=BaseMemoryLib");
     println!("cargo:rustc-link-lib=static=BaseCryptLib");
