@@ -67,7 +67,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for more information.
      ```
    - Go go https://github.com/microsoft/uefi-fdo-sample repo
    - Click Actions
-   - Click Build FDO UEFI EFI Binaries on left-top corner.
+   - Click Build FDO UEFI EFI Binaries on top-left corner.
    - Click Run workflow on the right.
 
 ---
