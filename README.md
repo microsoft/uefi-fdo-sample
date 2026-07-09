@@ -57,7 +57,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for more information.
      - Replace MANUFACTURING_SERVER_URL with a valid FDO manufacturing server URL in third_party/fido-device-onboard-rs/manufacturing-client/src/main.rs.
      - When HTTPS URL is used:
        - Update FDO_RV_CA_CERT, FDO_ONBOARD_CA_CERT, HTTPS_SERVER_CA_CERT certificates in third_party/fido-device-onboard-rs/client-linuxapp/src/main.rs.
-       - Replace PROVISION_OS_HTTPS_SERVER with a valid HTTPs server URL in third_party/fido-device-onboard-rs/client-linuxapp/src/main.rs if you need to download provision OS ISO image.
+        - Replace PROVISION_OS_HTTPS_SERVER with a valid HTTPS server URL in third_party/fido-device-onboard-rs/client-linuxapp/src/main.rs if you need to download provision OS ISO image.
        - Enable the booting OS image code in third_party/fido-device-onboard-rs/client-linuxapp/src/main.rs if you want to boot a provision OS.
 
    - Start a runner in Windows VM
