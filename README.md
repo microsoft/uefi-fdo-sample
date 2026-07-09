@@ -32,7 +32,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for more information.
      - Hard Drive 200 GB
 
 3. Installing Docker in Windows VM
-   - Invoke-WebRequest -UseBasicParsing "https://raw.githubusercontent.com/microsoft/Windows-Containers/Main/helpful_tools/Install-DockerCE/install-docker-ce.ps1" -o install-docker-ce.ps1
+   - Invoke-WebRequest -UseBasicParsing "https://raw.githubusercontent.com/microsoft/Windows-Containers/Main/helpful_tools/Install-DockerCE/install-docker-ce.ps1" -OutFile install-docker-ce.ps1
    - Review install-docker-ce.ps1 before executing it.
    - .\install-docker-ce.ps1
 
@@ -65,7 +65,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for more information.
      cd C:\actions-runner
      .\run.cmd
      ```
-   - Go go https://github.com/microsoft/uefi-fdo-sample repo
+   - Go go https://github.com/microsoft/uefi-fdo-sample
    - Click Actions
    - Click Build FDO UEFI EFI Binaries on top-left corner.
    - Click Run workflow on the right.
