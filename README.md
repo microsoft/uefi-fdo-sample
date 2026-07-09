@@ -25,7 +25,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for more information.
 # Instructions to set up a self-hosted runner and start a code build
 1. Set up a virtual machine using Hyper-V and install Windows Server in the virtual machine.
 
-2. To create a VM, see https://learn.microsoft.com/en-us/windows-server/virtualization/hyper-v/get-started/create-a-virtual-machine-in-hyper-v?tabs=hyper-v-manager for details.
+2. To create a VM, see [Create a virtual machine in Hyper-V](https://learn.microsoft.com/en-us/windows-server/virtualization/hyper-v/get-started/create-a-virtual-machine-in-hyper-v?tabs=hyper-v-manager) for details.
    - Settings:
      - Generation 2
      - Memory 8 GB
