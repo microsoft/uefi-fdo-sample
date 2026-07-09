@@ -61,8 +61,10 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for more information.
        - Enable the booting OS image code in third_party/fido-device-onboard-rs/client-linuxapp/src/main.rs if you want to boot a provision OS.
 
    - Start a runner in Windows VM
-     cd c:\actions-runner
+     ```powershell
+     cd C:\actions-runner
      .\run.cmd
+     ```
    - Go go https://github.com/microsoft/uefi-fdo-sample repo
    - Click Actions
    - Click Build FDO UEFI EFI Binaries on left-top corner.
