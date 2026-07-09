@@ -33,6 +33,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for more information.
 
 3. Installing Docker in Windows VM
    - Invoke-WebRequest -UseBasicParsing "https://raw.githubusercontent.com/microsoft/Windows-Containers/Main/helpful_tools/Install-DockerCE/install-docker-ce.ps1" -o install-docker-ce.ps1
+   - Review install-docker-ce.ps1 before executing it.
    - .\install-docker-ce.ps1
 
 4. Enable required Windows Containers feature.
