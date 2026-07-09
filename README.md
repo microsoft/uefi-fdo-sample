@@ -37,8 +37,8 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for more information.
    - .\install-docker-ce.ps1
 
 4. Enable required Windows Containers feature.
-   - Run Powershell as Administrator
-   - Run the following command in powershell
+   - Run PowerShell as Administrator.
+   - Run the following command in PowerShell:
      - Enable-WindowsOptionalFeature -Online -FeatureName Containers -All
    - Restart virtual machine
 
