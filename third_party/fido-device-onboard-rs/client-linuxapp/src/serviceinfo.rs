@@ -1,15 +1,25 @@
-use std::process::{Command, Stdio};
-use std::{
-    collections::HashSet,
-    fs::{File, Permissions},
-    io::Write,
-    path::Path,
-    str,
-};
-use std::{env, fs};
-use std::{os::unix::fs::PermissionsExt, path::PathBuf};
+use log::info;
+use uefi::table;
+use uefi::boot;
+use uefi::mem::memory_map::{MemoryMap, MemoryType};
+use uefi::prelude::*;
+use uefi::proto::console::serial::Serial;
+use uefi::proto::device_path::build::{self, DevicePathBuilder};
+use uefi::proto::device_path::messaging::Vendor;
+use uefi::{print, println, system};
+use uefi::fs::Path;
+use uefi::fs::PathBuf;
+use uefi::proto::media::file::File;
 
+extern crate alloc;
+use alloc::string::{String, ToString};
+use alloc::vec::Vec;
+use alloc::vec;
+use alloc::format;
+use uefi::proto::tcg::{v1, v2, AlgorithmId, EventType, HashAlgorithm, PcrIndex};
 use anyhow::{anyhow, bail, Context, Result};
+use core::str::FromStr;
+
 
 use fdo_data_formats::{
     constants::{
@@ -28,35 +38,38 @@ fn find_available_modules() -> Result<Vec<ServiceInfoModule>> {
     let mut module_list = vec![
         // These modules are always here
         StandardServiceInfoModule::DevMod.into(),
-        FedoraIotServiceInfoModule::SSHKey.into(),
-        FedoraIotServiceInfoModule::BinaryFile.into(),
-        FedoraIotServiceInfoModule::Command.into(),
+        //FedoraIotServiceInfoModule::SSHKey.into(),
+        //FedoraIotServiceInfoModule::BinaryFile.into(),
+        //FedoraIotServiceInfoModule::Command.into(),
         FedoraIotServiceInfoModule::Reboot.into(),
     ];
 
     // See if we add RHSM
-    if Path::new("/usr/sbin/subscription-manager").exists() {
+    /*
+	if Path::new("/usr/sbin/subscription-manager").exists() {
         module_list.push(RedHatComServiceInfoModule::SubscriptionManager.into());
     }
 
     if Path::new("/usr/bin/clevis").exists() {
         module_list.push(FedoraIotServiceInfoModule::DiskEncryptionClevis.into());
     }
-
+   */
     Ok(module_list)
 }
 
 fn set_perm_mode(path: &Path, mode: u32) -> Result<()> {
-    let mut perms = fs::metadata(path)
+    /*let mut perms = fs::metadata(path)
         .context("Error getting directory metadata")?
         .permissions();
     perms.set_mode(mode);
     fs::set_permissions(path, perms).context("Error setting permissions")?;
-    Ok(())
+    */
+	Ok(())
 }
 
 fn create_user(user: &str) -> Result<()> {
     // Checks if user already present
+	/*
     if passwd_shadow::is_user_in_passwd(user)? {
         log::info!("User: {user} already present");
         return Ok(());
@@ -79,7 +92,8 @@ fn create_user(user: &str) -> Result<()> {
             "User creation failed. Exit Status: {:#?}",
             status.code()
         ));
-    }
+    }*/
+	Ok(())
 }
 
 // Returns true if password is encrypted
@@ -106,6 +120,7 @@ fn create_user_with_password(user: &str, password: &str) -> Result<()> {
 
     let mut str_encrypted_pw = password.to_string();
     log::info!("Checking for password encryption");
+	/*
     if !is_password_encrypted(password) {
         log::info!("Encrypting password");
         let mut openssl = Command::new("openssl")
@@ -145,9 +160,12 @@ fn create_user_with_password(user: &str, password: &str) -> Result<()> {
             status.code()
         ));
     }
+	*/
+	Ok(())
 }
 
 fn install_ssh_key(user: &str, key: &str) -> Result<()> {
+/*
     let (uid, gid, home) = match passwd_shadow::get_user_uid_gid_home(user) {
         Ok((uid, gid, home)) => (uid, gid, home),
         Err(e) => bail!(e),
@@ -194,13 +212,14 @@ fn install_ssh_key(user: &str, key: &str) -> Result<()> {
         )
     })?;
     nix::unistd::chown(&key_path, Some(uid), Some(gid))?;
-
+*/
     Ok(())
 }
 
 fn perform_rhsm(organization_id: &str, activation_key: &str, perform_insights: bool) -> Result<()> {
     log::info!("Executing subscription-manager registration");
-    Command::new("subscription-manager")
+    /*
+	Command::new("subscription-manager")
         .arg("register")
         .arg(format!("--org={organization_id}"))
         .arg(format!("--activationkey={activation_key}"))
@@ -218,7 +237,7 @@ fn perform_rhsm(organization_id: &str, activation_key: &str, perform_insights: b
             .wait()
             .context("Error running insights-client")?;
     }
-
+    */
     Ok(())
 }
 
@@ -244,9 +263,10 @@ impl<'a> BinaryFileInProgress<'a> {
         }
     }
 
-    #[cfg(not(unix))]
-    compile_error!("This root splitting would need to get fixed for non-unix systems");
-    fn destination_path(path_str: &str, prefix: Option<&str>) -> Result<PathBuf> {
+    //#[cfg(not(unix))]
+    //compile_error!("This root splitting would need to get fixed for non-unix systems");
+    /*
+	fn destination_path(path_str: &str, prefix: Option<&str>) -> Result<PathBuf> {
         let path = PathBuf::from(path_str);
 
         if !path.is_absolute() {
@@ -260,8 +280,9 @@ impl<'a> BinaryFileInProgress<'a> {
             Ok(path)
         }
     }
-
+    */
     fn deploy(self) -> Result<()> {
+	/*
         let path =
             BinaryFileInProgress::destination_path(self.path.as_ref().unwrap(), self.prefix)?;
 
@@ -282,7 +303,7 @@ impl<'a> BinaryFileInProgress<'a> {
         file.set_permissions(Permissions::from_mode(mode))
             .context("Error setting file permissions")?;
         file.sync_all().context("Error syncing file")?;
-
+    */
         Ok(())
     }
 }
@@ -312,6 +333,7 @@ impl DiskEncryptionInProgress {
         config: &str,
         reencrypt: bool,
     ) -> Result<()> {
+/*
         log::info!(
             "Initiating disk re-encryption, disk-label: {}, pin: {}, config: {}, reencrypt: {}",
             disk_label,
@@ -359,7 +381,7 @@ impl DiskEncryptionInProgress {
             "reencrypt-initiated",
             &reencrypt,
         )?;
-
+*/
         Ok(())
     }
 
@@ -380,7 +402,7 @@ impl DiskEncryptionInProgress {
     }
 }
 
-#[derive(Debug)]
+//#[derive(Debug)]
 struct CommandInProgress {
     command: Option<String>,
     args: Vec<String>,
@@ -399,7 +421,7 @@ impl CommandInProgress {
             return_stderr: false,
         }
     }
-
+/*
     fn execute(self, si_out: &mut ServiceInfo) -> Result<()> {
         si_out.add(
             FedoraIotServiceInfoModule::Command,
@@ -444,9 +466,13 @@ impl CommandInProgress {
             );
         }
     }
+*/
 }
 
-async fn process_serviceinfo_in(si_in: &ServiceInfo, si_out: &mut ServiceInfo) -> Result<bool> {
+fn process_serviceinfo_in(si_in: &ServiceInfo, si_out: &mut ServiceInfo) -> Result<bool> {
+
+    let mut reboot_requested = false;
+/*
     let mut active_modules: HashSet<ServiceInfoModule> = HashSet::new();
 
     let mut sshkey_user: Option<String> = None;
@@ -753,11 +779,11 @@ async fn process_serviceinfo_in(si_in: &ServiceInfo, si_out: &mut ServiceInfo) -
         )
         .context("Error performing RHSM enrollment")?;
     }
-
+*/    
     Ok(reboot_requested)
 }
 
-pub(crate) async fn perform_to2_serviceinfos(client: &mut ServiceClient) -> Result<bool> {
+pub(crate) fn perform_to2_serviceinfos(client: &mut ServiceClient) -> Result<bool> {
     let mut loop_num = 0;
     let mut out_si = ServiceInfo::new();
     let mut reboot_required = false;
@@ -765,47 +791,62 @@ pub(crate) async fn perform_to2_serviceinfos(client: &mut ServiceClient) -> Resu
     while loop_num < MAX_SERVICE_INFO_LOOPS {
         if loop_num == 0 {
             let modules = find_available_modules().context("Error getting list of modules")?;
-            let sysinfo = sys_info::linux_os_release()
-                .context("Error getting operating system information")?;
 
             // We just blindly send the devmod module
-            out_si.add(StandardServiceInfoModule::DevMod, "active", &true)?;
+			let fw_name = String::from("uefi");
+			let arch_name = String::from("X64");
+			let version = String::from("1");
+            out_si.add(StandardServiceInfoModule::DevMod, "active", &true).map_err(|e| anyhow!("Failed to add DevMod active serviceinfo: {:?}", e))?;
             out_si.add(
                 StandardServiceInfoModule::DevMod,
                 "os",
-                &std::env::consts::OS,
-            )?;
+				&fw_name,
+            )
+            .map_err(|e| anyhow!("Failed to add DevMod os serviceinfo: {:?}", e))?;
+
             out_si.add(
                 StandardServiceInfoModule::DevMod,
                 "arch",
-                &std::env::consts::ARCH,
-            )?;
+				&arch_name,
+            )
+            .map_err(|e| anyhow!("Failed to add DevMod arch serviceinfo: {:?}", e))?;
+
             out_si.add(
                 StandardServiceInfoModule::DevMod,
                 "version",
-                &sysinfo.pretty_name.unwrap(),
-            )?;
-            out_si.add(StandardServiceInfoModule::DevMod, "device", &"unused")?;
-            out_si.add(StandardServiceInfoModule::DevMod, "sep", &":")?;
+				&version,
+            )
+            .map_err(|e| anyhow!("Failed to add DevMod version serviceinfo: {:?}", e))?;
+
+            out_si.add(StandardServiceInfoModule::DevMod, "device", &"unused")
+                  .map_err(|e| anyhow!("Failed to add DevMod device serviceinfo: {:?}", e))?;
+
+            out_si.add(StandardServiceInfoModule::DevMod, "sep", &":")
+                  .map_err(|e| anyhow!("Failed to add DevMod sep serviceinfo: {:?}", e))?;
+
             out_si.add(
                 StandardServiceInfoModule::DevMod,
                 "bin",
-                &std::env::consts::ARCH,
-            )?;
-            out_si.add_modules(&modules)?;
+				&arch_name,
+            )
+            .map_err(|e| anyhow!("Failed to add DevMod bin serviceinfo: {:?}", e))?;
+
+            out_si.add_modules(&modules)
+                  .map_err(|e| anyhow!("Failed to add modules serviceinfo: {:?}", e))?;
+			
         }
 
         let send_si = DeviceServiceInfo::new(false, out_si);
         out_si = ServiceInfo::new();
-        log::trace!("Sending ServiceInfo loop {}: {:?}", loop_num, send_si);
+        //log::trace!("Sending ServiceInfo loop {}: {:?}", loop_num, send_si);
 
-        let return_si: RequestResult<OwnerServiceInfo> = client.send_request(send_si, None).await;
+        let return_si: RequestResult<OwnerServiceInfo> = client.send_request(send_si, None);
         let return_si =
-            return_si.with_context(|| format!("Error during ServiceInfo loop {loop_num}"))?;
-        log::trace!("Got ServiceInfo loop {}: {:?}", loop_num, return_si);
+            return_si.map_err(|e| anyhow!("Error during ServiceInfo loop {loop_num} {:?}", e))?;
+        //log::trace!("Got ServiceInfo loop {}: {:?}", loop_num, return_si);
 
         if return_si.is_done() {
-            log::trace!("ServiceInfo loops done, number taken: {}", loop_num);
+            //log::trace!("ServiceInfo loops done, number taken: {}", loop_num);
             return Ok(reboot_required);
         }
         if return_si.is_more_service_info() {
@@ -815,7 +856,6 @@ pub(crate) async fn perform_to2_serviceinfos(client: &mut ServiceClient) -> Resu
 
         // Process
         let reboot_si = process_serviceinfo_in(return_si.service_info(), &mut out_si)
-            .await
             .context("Error processing returned serviceinfo")?;
         if !reboot_required {
             reboot_required = reboot_si;

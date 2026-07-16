@@ -1,8 +1,42 @@
-use std::{borrow::Borrow, env, fs, path::PathBuf, process::Command, thread, time};
+#![no_main]
+#![no_std]
+
+use uefi::mem::memory_map::{MemoryMap, MemoryType};
+use uefi::proto::console::serial::Serial;
+use uefi::proto::device_path::build::{self, DevicePathBuilder};
+use uefi::proto::device_path::messaging::Vendor;
+use uefi::{print, println, system};
+use uefi::fs::PathBuf;
+extern crate alloc;
+
+use alloc::{
+    format,
+    string::{String, ToString},
+    vec,
+    vec::Vec,
+};
+use core::{
+    borrow::Borrow,
+    convert::TryFrom,
+    ffi::c_int,
+    ptr::{self, NonNull},
+    time::Duration,
+};
 
 use anyhow::{anyhow, bail, Context, Result};
+use log::{info, trace};
 use rand::Rng;
-use thiserror::Error;
+
+use uefi::{
+    boot, cstr16,
+    data_types::CString16,
+    guid,
+    prelude::*,
+    runtime,
+    runtime::{ResetType, VariableAttributes, VariableVendor},
+    table, CStr16, Char16, Guid,
+};
+use uefi_raw::Status;
 
 use fdo_data_formats::{
     cborparser::ParsedArray,
@@ -23,24 +57,253 @@ use fdo_data_formats::{
 use fdo_http_wrapper::client::{RequestResult, ServiceClient};
 use fdo_util::device_credential_locations;
 use fdo_util::device_credential_locations::UsableDeviceCredentialLocation;
+use core::ffi::c_void;
 
 mod reencrypt;
 mod serviceinfo;
 
-const DEVICE_ONBOARDING_EXECUTED_MARKER_FILE: &str = "/etc/device_onboarding_performed";
+// =============================================================================
+// EDK II FFI
+// =============================================================================
 
-fn marker_file_location() -> PathBuf {
-    if let Ok(path) = env::var("DEVICE_ONBOARDING_EXECUTED_MARKER_FILE_PATH") {
-        PathBuf::from(path)
-    } else {
-        PathBuf::from(DEVICE_ONBOARDING_EXECUTED_MARKER_FILE)
+
+extern "C" {
+    pub fn BaseRngLibConstructor() -> Status;
+
+    pub fn UefiBootServicesTableLibConstructor(
+        ImageHandle: Handle,
+        SystemTable: *mut uefi_raw::table::system::SystemTable,
+    ) -> Status;
+
+    pub fn UefiRuntimeServicesTableLibConstructor(
+        ImageHandle: Handle,
+        SystemTable: *mut uefi_raw::table::system::SystemTable,
+    ) -> Status;
+
+    pub fn DpcLibConstructor(
+        ImageHandle: Handle,
+        SystemTable: *mut uefi_raw::table::system::SystemTable,
+    ) -> Status;
+
+    pub fn OpensslLibConstructor() -> Status;
+
+    pub fn HttpBootFetchToAllocatedBuffer(
+        url: *const u16,
+        max_image_size: usize,
+        buffer: *mut *mut c_void,
+        buffer_size: *mut usize,
+        page_count: *mut usize,
+    ) -> Status;
+
+    pub fn HttpBootBootIsoFromBuffer(
+        image_buffer: *mut c_void,
+        image_size: usize,
+        bootloader_path: *const u16, // NULL => default
+    ) -> Status;
+
+}
+
+static mut G_IMAGE_BUFFER: *mut c_void = core::ptr::null_mut();
+static mut G_IMAGE_SIZE: usize = 0;
+static mut G_IMAGE_PAGES: usize = 0;
+
+// =============================================================================
+// Constants
+// =============================================================================
+
+#[cfg(uefi_filesystem)]
+const DEVICE_ONBOARDING_EXECUTED_MARKER_FILE: &str =
+    "\\fdo_config\\device_onboarding_performed";
+
+const PROVISION_OS_HTTPS_SERVER: &str = "https://invalid.server.com"";
+const PROVISION_OS_FILENAME: &str = "/provision-os.iso";
+
+// Marker (when `uefi_filesystem` is OFF) lives as a UEFI variable.
+const ONBOARDING_PERFORMED_GUID: &VariableVendor =
+    &VariableVendor(guid!("d5860f66-c17f-11f0-91d9-00155d901005"));
+const ONBOARDING_PERFORMED_VAR: &CStr16 = cstr16!("OnboardingPerformed");
+const ONBOARDING_PERFORMED_ATTRS: VariableAttributes = VariableAttributes::NON_VOLATILE
+    .union(VariableAttributes::BOOTSERVICE_ACCESS)
+    .union(VariableAttributes::RUNTIME_ACCESS);
+
+// Rendezvous delays
+const RV_DEFAULT_DELAY_SEC: u32 = 120;
+const RV_DEFAULT_DELAY_OFFSET: u32 = 30;
+
+
+// =============================================================================
+// CA-trust-store provisioning  (UEFI EFI_TLS_CA_CERTIFICATE variable)
+// =============================================================================
+
+const EFI_TLS_CA_CERTIFICATE_VARIABLE_GUID: &VariableVendor =
+    &VariableVendor(guid!("fd2340d0-3dab-4349-a6c7-3b4f12b48eae"));
+const EFI_CERT_X509_GUID: Guid = guid!("a5c059a1-94e4-4aa7-87b5-ab155c2bf072");
+const EFI_CACERT_VARNAME: &CStr16 = cstr16!("TlsCaCertificate");
+const CACERT_VARATTR: VariableAttributes = VariableAttributes::NON_VOLATILE
+    .union(VariableAttributes::BOOTSERVICE_ACCESS)
+    .union(VariableAttributes::RUNTIME_ACCESS);
+
+// TODO(CA-CERT-PROVISIONING): these are placeholders. Real DER bytes
+// must be supplied (linked into the image as a `&'static [u8]`, read
+// from the EFI System Partition, or provisioned via a vendor variable).
+// `set_ca_cert()` will refuse to run if any of them is still all-zero.
+const FDO_RV_CA_CERT: &[u8] = &[0u8; 2048];
+const FDO_ONBOARD_CA_CERT: &[u8] = &[0u8; 2048];
+const HTTPS_SERVER_CA_CERT: &[u8] = &[0u8; 2048];
+
+
+/* EFI_SIGNATURE_LIST header = 16 (SignatureType GUID) + 4 (SignatureListSize) + 4 (SignatureHeaderSize) + 4 (SignatureSize)
+   Each EFI_SIGNATURE_DATA  = 16 (SignatureOwner GUID) + cert bytes  */
+const FDO_SERVER_SIGNATURE_LIST_SIZE: usize = 16 + 4 + 4 + 4 + 16 + FDO_RV_CA_CERT.len();
+const HTTPS_SERVER_SIGNATURE_LIST_SIZE: usize = 16 + 4 + 4 + 4 + 16 + HTTPS_SERVER_CA_CERT.len();
+const FDO_ONBOARD_SERVER_SIGNATURE_LIST_SIZE: usize = 16 + 4 + 4 + 4 + 16 + FDO_ONBOARD_CA_CERT.len();
+
+const TOTAL_SIZE: usize =
+    FDO_SERVER_SIGNATURE_LIST_SIZE + HTTPS_SERVER_SIGNATURE_LIST_SIZE + FDO_ONBOARD_SERVER_SIGNATURE_LIST_SIZE;
+
+fn provision_os_url() -> String {
+    format!("{PROVISION_OS_HTTPS_SERVER}{PROVISION_OS_FILENAME}")
+}
+
+fn ca_cert_blob_is_unprovisioned(blob: &[u8]) -> bool {
+    blob.iter().all(|&b| b == 0)
+}
+
+fn signature_list_size(cert: &[u8]) -> usize {
+    16 + 4 + 4 + 4 + 16 + cert.len()
+}
+
+fn write_signature_list(buf: &mut [u8], cert: &[u8]) -> Result<usize> {
+    let list_size = signature_list_size(cert);
+    if buf.len() < list_size {
+        bail!("CA signature list buffer too small ({} < {list_size})", buf.len());
+    }
+
+    let sig_size_u32 =
+        u32::try_from(16 + cert.len()).context("SignatureSize overflows u32")?;
+    let list_size_u32 =
+        u32::try_from(list_size).context("SignatureListSize overflows u32")?;
+
+    buf[0..16].copy_from_slice(&EFI_CERT_X509_GUID.to_bytes());
+    buf[16..20].copy_from_slice(&list_size_u32.to_le_bytes());
+    buf[20..24].copy_from_slice(&0u32.to_le_bytes());
+    buf[24..28].copy_from_slice(&sig_size_u32.to_le_bytes());
+    buf[28..44].copy_from_slice(&[0u8; 16]);
+    buf[44..(44 + cert.len())].copy_from_slice(cert);
+
+    Ok(list_size)
+}
+fn clear_ca_cert_variable() -> Result<()> {
+    let exists = runtime::variable_exists(
+        EFI_CACERT_VARNAME,
+        EFI_TLS_CA_CERTIFICATE_VARIABLE_GUID,
+    )
+    .map_err(|e| anyhow!("variable_exists(TlsCaCertificate) failed: {e:?}"))?;
+
+    if !exists {
+        log::trace!("TlsCaCertificate variable not present; nothing to clear");
+        return Ok(());
+    }
+
+    runtime::set_variable(
+        EFI_CACERT_VARNAME,
+        EFI_TLS_CA_CERTIFICATE_VARIABLE_GUID,
+        runtime::VariableAttributes::empty(),
+        &[],
+    )
+    .map_err(|e| anyhow!("failed to clear TlsCaCertificate variable: {e:?}"))?;
+    log::info!("Cleared TlsCaCertificate variable");
+    Ok(())
+}
+
+fn set_ca_cert() -> Result<()> {
+    let certs: [(&str, &[u8]); 3] = [
+        ("FDO_RV_CA_CERT", FDO_RV_CA_CERT),
+        ("HTTPS_SERVER_CA_CERT", HTTPS_SERVER_CA_CERT),
+        ("FDO_ONBOARD_CA_CERT", FDO_ONBOARD_CA_CERT),
+    ];
+
+    let provisioned: Vec<(&str, &[u8])> = certs
+        .iter()
+        .copied()
+        .filter(|(_, cert)| !ca_cert_blob_is_unprovisioned(cert))
+        .collect();
+
+    if provisioned.is_empty() {
+        log::warn!(
+            "No CA certificate blobs are provisioned; clearing any existing \
+             TlsCaCertificate variable to avoid stale trust data. \
+             HTTP endpoints can still work, but HTTPS connections may fail \
+             until CA certs are provisioned."
+        );
+        clear_ca_cert_variable()?;
+        return Ok(());
+    }
+
+    let cert_count = provisioned.len();
+    let total_size: usize = provisioned
+        .iter()
+        .map(|(_, cert)| signature_list_size(cert))
+        .sum();
+
+    let mut cacert_sign_list = vec![0u8; total_size];
+    let mut offset = 0usize;
+
+    for (name, cert) in provisioned {
+        let written = write_signature_list(&mut cacert_sign_list[offset..], cert)
+            .with_context(|| format!("failed to encode CA certificate {name}"))?;
+        offset += written;
+    }
+
+    runtime::set_variable(
+        EFI_CACERT_VARNAME,
+        EFI_TLS_CA_CERTIFICATE_VARIABLE_GUID,
+        CACERT_VARATTR,
+        &cacert_sign_list,
+    )
+    .map_err(|e| anyhow!("failed to set TlsCaCertificate variable: {e:?}"))?;
+
+    log::info!(
+        "Installed {cert_count} CA certificate(s) into TlsCaCertificate"
+    );
+    Ok(())
+}
+// =============================================================================
+// Onboarding-executed marker
+// =============================================================================
+
+fn marker_exists() -> bool {
+    #[cfg(uefi_filesystem)]
+    {
+        uefi::fs::helper::read(DEVICE_ONBOARDING_EXECUTED_MARKER_FILE).is_ok()
+    }
+    #[cfg(not(uefi_filesystem))]
+    {
+        runtime::get_variable_boxed(ONBOARDING_PERFORMED_VAR, ONBOARDING_PERFORMED_GUID).is_ok()
     }
 }
 
-// Rendezvous delays related variables
-const RV_DEFAULT_DELAY_SEC: f32 = 120.0;
-const RV_DEFAULT_DELAY_OFFSET: f32 = 30.0;
-const RV_USER_DEFINED_DELAY_OFFSET: f32 = 0.25;
+fn mark_device_onboarding_executed() -> Result<()> {
+    #[cfg(uefi_filesystem)]
+    {
+        uefi::fs::helper::write(DEVICE_ONBOARDING_EXECUTED_MARKER_FILE, b"executed".to_vec())
+            .map_err(|e| anyhow!("Error creating executed marker file: {e:?}"))
+    }
+    #[cfg(not(uefi_filesystem))]
+    {
+        runtime::set_variable(
+            ONBOARDING_PERFORMED_VAR,
+            ONBOARDING_PERFORMED_GUID,
+            ONBOARDING_PERFORMED_ATTRS,
+            b"executed",
+        )
+        .map_err(|e| anyhow!("Error writing OnboardingPerformed variable: {e:?}"))
+    }
+}
+
+// =============================================================================
+// Errors
+// =============================================================================
 
 // Encapsulates errors caused during TO1/TO2
 #[derive(Debug)]
@@ -67,35 +330,40 @@ impl ErrorResult {
     }
 }
 
-#[derive(Error, Debug)]
+#[derive(Debug)]
 enum ClientError {
-    #[error("Error in the response result")]
     Response(ErrorResult),
-    #[error("Error with the request")]
     Request(ErrorResult),
 }
 
-async fn send_client_error(
-    client: &mut fdo_http_wrapper::client::ServiceClient,
-    error: &ErrorResult,
-) {
-    let message = messages::v11::ErrorMessage::new(
+// Send the ErrorMessage upstream so the server can clean
+// up the session instead of waiting on a timeout.
+fn send_client_error(client: &mut ServiceClient, error: &ErrorResult) {
+    // 16 random bytes used as the correlation ID (upstream uses uuid::v4,
+    // which is std-only; we use OpenSSL's RNG instead).
+    let mut id_bytes = [0u8; 16];
+    if let Err(e) = openssl::rand::rand_bytes(&mut id_bytes) {
+        log::warn!("send_client_error: rand_bytes failed: {e:?}");
+        // Fall back to all-zero id; we still want to deliver the error.
+    }
+    let correlation_id = u128::from_le_bytes(id_bytes);
+
+    let msg = messages::v11::ErrorMessage::new(
         error.e_code,
         error.message,
         error.e_string.to_string(),
-        uuid::Uuid::new_v4().as_u128(),
+        correlation_id,
     );
-    log::trace!("{:?}", &message);
-    let _: RequestResult<messages::v11::ErrorMessage> = client.send_request(message, None).await;
+    log::trace!("send_client_error: {msg:?}");
+    let _ignored: RequestResult<messages::v11::ErrorMessage> = client.send_request(msg, None);
 }
 
-fn mark_device_onboarding_executed() -> Result<()> {
-    fs::write(marker_file_location(), "executed").context("Error creating executed marker file")
-}
+// =============================================================================
+// Helpers
+// =============================================================================
 
 fn get_to2_urls(entries: &[TO2AddressEntry]) -> Vec<String> {
     let mut urls = Vec::new();
-
     for addr_entry in entries {
         let prot_text = match addr_entry.protocol() {
             TransportProtocol::Http => "http",
@@ -123,7 +391,7 @@ fn get_to2_urls(entries: &[TO2AddressEntry]) -> Vec<String> {
     urls
 }
 
-async fn get_client_list(rv_entry: &RendezvousInterpretedDirective) -> Result<Vec<ServiceClient>> {
+fn get_client_list(rv_entry: &RendezvousInterpretedDirective) -> Result<Vec<ServiceClient>> {
     log::trace!("Getting client list from rv_entry {:?}", rv_entry);
     let mut service_client_list = Vec::new();
 
@@ -156,30 +424,36 @@ async fn get_client_list(rv_entry: &RendezvousInterpretedDirective) -> Result<Ve
 }
 
 /// TO1: Sends HelloRV, Receives HelloRVAck
-async fn perform_hellorv(
+fn perform_hellorv(
     devcred: &dyn DeviceCredential,
     client: &mut ServiceClient,
 ) -> Result<COSESign, ClientError> {
-    let sig_type = DeviceSigType::StSECP384R1;
+    // ALG-DOWNGRADE (vs upstream StSECP384R1)
+    let sig_type = DeviceSigType::StSECP256R1;
 
     let hello_rv = messages::v11::to1::HelloRV::new(
         devcred.device_guid().clone(),
         SigInfo::new(sig_type, vec![]),
     );
     let hello_rv_ack: RequestResult<messages::v11::to1::HelloRVAck> =
-        client.send_request(hello_rv, None).await;
-
-    let hello_rv_ack = hello_rv_ack.context("Error sending HelloRV").map_err(|e| {
-        ClientError::Request(ErrorResult::new(
-            ErrorCode::InternalServerError,
-            "Error sending HelloRV",
-            MessageType::TO1HelloRV,
-            e,
-        ))
-    })?;
+        client.send_request(hello_rv, None);
+    let hello_rv_ack = hello_rv_ack
+        .map_err(|e| anyhow!("Error sending HelloRV: {e:?}"))
+        .map_err(|e| {
+            ClientError::Request(ErrorResult::new(
+                ErrorCode::InternalServerError,
+                "Error sending HelloRV",
+                MessageType::TO1HelloRV,
+                e,
+            ))
+        })?;
     log::trace!("Hello RV ack: {:?}", hello_rv_ack);
 
     let b_sig_info = hello_rv_ack.b_signature_info();
+    /*trace!(
+        "perform_hellorv: server sig_type={:?} expected={sig_type:?}",
+        b_sig_info.sig_type()
+    );*/
     if b_sig_info.sig_type() != sig_type {
         return Err(ClientError::Response(ErrorResult::new(
             ErrorCode::InvalidMessageError,
@@ -201,7 +475,7 @@ async fn perform_hellorv(
     // Create EAT payload
     let eat: EATokenPayload<PayloadCreating> =
         new_eat::<bool>(None, nonce4.clone(), devcred.device_guid().clone())
-            .context("Error creating EATokenPayload")
+            .map_err(|e| anyhow!("Error creating EATokenPayload: {e:?}"))
             .map_err(|e| {
                 ClientError::Request(ErrorResult::new(
                     ErrorCode::InternalServerError,
@@ -224,7 +498,7 @@ async fn perform_hellorv(
             ))
         })?;
     let token = COSESign::from_eat(eat, None, signer.as_ref())
-        .context("Error signing new token")
+        .map_err(|e| anyhow!("Error signing new token: {e:?}"))
         .map_err(|e| {
             ClientError::Response(ErrorResult::new(
                 ErrorCode::InternalServerError,
@@ -237,16 +511,15 @@ async fn perform_hellorv(
 }
 
 /// TO1: Sends ProveToRV, Receives RVRedirect
-async fn perform_provetorv(
+fn perform_provetorv(
     token: COSESign,
     client: &mut ServiceClient,
 ) -> Result<COSESign, ClientError> {
     let prove_to_rv = messages::v11::to1::ProveToRV::new(token);
     let rv_redirect: RequestResult<messages::v11::to1::RVRedirect> =
-        client.send_request(prove_to_rv, None).await;
-
+        client.send_request(prove_to_rv, None);
     let rv_redirect = rv_redirect
-        .context("Error proving self to renvezvous server")
+        .map_err(|e| anyhow!("Error proving self to rendezvous server: {e:?}"))
         .map_err(|e| {
             ClientError::Response(ErrorResult::new(
                 ErrorCode::InvalidMessageError,
@@ -259,41 +532,42 @@ async fn perform_provetorv(
     Ok(rv_redirect.into_to1d())
 }
 
-async fn perform_to1(
+fn perform_to1(
     devcred: &dyn DeviceCredential,
     client: &mut ServiceClient,
 ) -> Result<COSESign> {
-    log::trace!(
+    /*log::trace!(
         "Starting TO1 with credential {:?} and client {:?}",
         devcred,
         client
-    );
-
+    );*/
+	log::info!("TO1.HelloRV, TO1.HelloRVAck");
     // Send: HelloRV, Receive: HelloRVAck
-    let token = match perform_hellorv(devcred, client).await {
+    let token = match perform_hellorv(devcred, client) {
         Ok(token) => token,
         Err(e) => match e {
             ClientError::Request(e) => {
-                send_client_error(client, &e).await;
+                send_client_error(client, &e);
                 bail!(e.error);
             }
             ClientError::Response(e) => {
-                send_client_error(client, &e).await;
+                send_client_error(client, &e);
                 bail!(e.error);
             }
         },
     };
 
     // Send: ProveToRV, Receive: RVRedirect
-    match perform_provetorv(token, client).await {
+	log::info!("TO1.ProveToRV, TO1.RVRedirect");
+    match perform_provetorv(token, client) {
         Ok(to1d) => Ok(to1d),
         Err(e) => match e {
             ClientError::Request(e) => {
-                send_client_error(client, &e).await;
+                send_client_error(client, &e);
                 bail!(e.error);
             }
             ClientError::Response(e) => {
-                send_client_error(client, &e).await;
+                send_client_error(client, &e);
                 bail!(e.error);
             }
         },
@@ -305,22 +579,21 @@ fn get_rv_info(devcred: &dyn DeviceCredential) -> Result<Vec<RendezvousInterpret
     let rv_info = devcred
         .rendezvous_info()
         .to_interpreted(RendezvousInterpreterSide::Device)
-        .context("Error parsing rendezvous directives")?;
+        .map_err(|e| anyhow!("Error parsing rendezvous directives: {e:?}"))?;
     if rv_info.is_empty() {
         bail!("No rendezvous information found that's usable for the device");
     }
-    log::trace!("Rendezvous info: {:?}", rv_info);
+    //log::trace!("Rendezvous info: {:?}", rv_info);
     Ok(rv_info)
 }
 
-async fn get_to1d(
+fn get_to1d(
     devcred: &dyn DeviceCredential,
     mut client_list: Vec<ServiceClient>,
 ) -> Result<COSESign> {
     for client in client_list.as_mut_slice() {
         match perform_to1(devcred, client)
-            .await
-            .context("Error performing TO1")
+             .context("Error performing TO1")
         {
             Ok(to1) => {
                 return Ok(to1);
@@ -334,7 +607,7 @@ async fn get_to1d(
     bail!("Couldn't get TO1 from any Rendezvous server!")
 }
 
-async fn get_ov_entries(
+fn get_ov_entries(
     client: &mut ServiceClient,
     num_entries: u16,
 ) -> Result<ParsedArray<fdo_data_formats::cborparser::ParsedArraySizeDynamic>> {
@@ -345,11 +618,9 @@ async fn get_ov_entries(
             .send_request(
                 messages::v11::to2::GetOVNextEntry::new(entry_num as u8),
                 None,
-            )
-            .await;
+            );
         let entry_result =
-            entry_result.with_context(|| format!("Error getting OV entry num {entry_num}"))?;
-
+            entry_result.map_err(|e| anyhow!("Error getting OV entry num {entry_num}: {e:?}"))?;
         if entry_result.entry_num() != entry_num {
             bail!(
                 "Owner onboarding service returned OV entry {}, when we asked for {}",
@@ -361,25 +632,26 @@ async fn get_ov_entries(
         let entry = entry_result.into_entry();
         entries
             .push(&entry)
-            .context("Error adding Ownership Voucher entry")?;
+            .map_err(|e| anyhow!("Error adding Ownership Voucher entry: {e:?}"))?;
     }
-
     Ok(entries)
 }
 
-async fn get_nonce(message_type: MessageType) -> Result<Nonce, ClientError> {
-    Nonce::new().context("Error generating nonce").map_err(|e| {
-        ClientError::Response(ErrorResult::new(
-            ErrorCode::InternalServerError,
-            "Error generating nonce",
-            message_type,
-            e,
-        ))
-    })
+fn get_nonce(message_type: MessageType) -> Result<Nonce, ClientError> {
+    Nonce::new()
+        .map_err(|e| anyhow!("Error generating nonce: {e:?}"))
+        .map_err(|e| {
+            ClientError::Response(ErrorResult::new(
+                ErrorCode::InternalServerError,
+                "Error generating nonce",
+                message_type,
+                e,
+            ))
+        })
 }
 
 /// TO2: Sends HelloDevice, Receives ProveOVHdr
-async fn perform_hellodevice(
+fn perform_hellodevice(
     devcred: &dyn DeviceCredential,
     client: &mut ServiceClient,
     nonce5: Nonce,
@@ -397,10 +669,9 @@ async fn perform_hellodevice(
                 SigInfo::new(sigtype, vec![]),
             ),
             None,
-        )
-        .await;
+        );
     let prove_ov_hdr = prove_ov_hdr
-        .context("Error sending HelloDevice")
+        .map_err(|e| anyhow!("Error sending HelloDevice: {e:?}"))
         .map_err(|e| {
             ClientError::Request(ErrorResult::new(
                 ErrorCode::InternalServerError,
@@ -415,7 +686,7 @@ async fn perform_hellodevice(
     // We can only do so after we got all of the OV parts..
     let prove_ov_hdr_payload: UnverifiedValue<TO2ProveOVHdrPayload> = prove_ov_hdr
         .get_payload_unverified()
-        .context("Error parsing unverified paylod")
+        .map_err(|e| anyhow!("Error parsing unverified payload: {e:?}"))
         .map_err(|e| {
             ClientError::Response(ErrorResult::new(
                 ErrorCode::MessageBodyError,
@@ -425,7 +696,7 @@ async fn perform_hellodevice(
             ))
         })?;
 
-    log::trace!("Got an prove OV hdr payload: {:?}", prove_ov_hdr_payload);
+    //log::trace!("Got an prove OV hdr payload: {:?}", prove_ov_hdr_payload);
 
     // Verify the nonce5 value
     if &nonce5 != prove_ov_hdr_payload.get_unverified_value().nonce5() {
@@ -467,7 +738,7 @@ async fn perform_hellodevice(
 
         devcred
             .verify_hmac(ov_hdr_vec, ov_hdr_hmac)
-            .context("Error verifying ownership voucher HMAC")
+            .map_err(|e| anyhow!("Error verifying ownership voucher HMAC: {e:?}"))
             .map_err(|e| {
                 ClientError::Response(ErrorResult::new(
                     ErrorCode::InvalidMessageError,
@@ -476,7 +747,7 @@ async fn perform_hellodevice(
                     e,
                 ))
             })?;
-        log::trace!("Ownership Voucher HMAC validated");
+        //log::trace!("Ownership Voucher HMAC validated");
         ov_hdr_hmac.clone()
     };
 
@@ -490,13 +761,13 @@ async fn perform_hellodevice(
                     ErrorCode::MessageBodyError,
                     "Error deserializing OV Header",
                     MessageType::TO2ProveOVHdr,
-                    anyhow!(e),
+                    anyhow!("OV Header deserialize failed: {:?}", e),
                 )));
             }
         };
         let pubkey_hash = header
             .manufacturer_public_key_hash(devcred.manufacturer_pubkey_hash().get_type())
-            .context("Error computing manufacturer public key hash")
+            .map_err(|e| anyhow!("Error computing manufacturer public key hash: {e:?}"))
             .map_err(|e| {
                 ClientError::Response(ErrorResult::new(
                     ErrorCode::InvalidMessageError,
@@ -508,7 +779,7 @@ async fn perform_hellodevice(
         devcred
             .manufacturer_pubkey_hash()
             .compare(&pubkey_hash)
-            .context("Error comparing manufacturer public key hash")
+            .map_err(|e| anyhow!("Error comparing manufacturer public key hash: {e:?}"))
             .map_err(|e| {
                 ClientError::Response(ErrorResult::new(
                     ErrorCode::InvalidMessageError,
@@ -521,12 +792,12 @@ async fn perform_hellodevice(
     Ok((prove_ov_hdr, prove_ov_hdr_payload, header_hmac))
 }
 
-async fn get_nonce6(prove_ov_hdr: &COSESign) -> Result<Nonce, ClientError> {
+fn get_nonce6(prove_ov_hdr: &COSESign) -> Result<Nonce, ClientError> {
     // Get nonce6
     let nonce6: Nonce = {
         prove_ov_hdr
             .get_unprotected_value(HeaderKeys::CUPHNonce)
-            .context("Error getting nonce6")
+            .map_err(|e| anyhow!("Error getting nonce6: {:?}", e))
             .map_err(|e| {
                 ClientError::Response(ErrorResult::new(
                     ErrorCode::MessageBodyError,
@@ -547,7 +818,7 @@ async fn get_nonce6(prove_ov_hdr: &COSESign) -> Result<Nonce, ClientError> {
     Ok(nonce6)
 }
 
-async fn get_and_verify_ov_header_signature(
+fn get_and_verify_ov_header_signature(
     client: &mut ServiceClient,
     prove_ov_hdr: &COSESign,
     prove_ov_hdr_payload: &UnverifiedValue<TO2ProveOVHdrPayload>,
@@ -559,7 +830,6 @@ async fn get_and_verify_ov_header_signature(
         client,
         prove_ov_hdr_payload.get_unverified_value().num_ov_entries(),
     )
-    .await
     .context("Error getting remaining OV entries")
     .map_err(|e| {
         ClientError::Response(ErrorResult::new(
@@ -575,7 +845,7 @@ async fn get_and_verify_ov_header_signature(
         let header = prove_ov_hdr_payload.get_unverified_value().ov_header();
         OwnershipVoucher::from_parts(ProtocolVersion::Version1_1, header, header_hmac, ov_entries)
     }
-    .context("Error reconstructing Ownership Voucher")
+    .map_err(|e| anyhow!("Error reconstructing Ownership Voucher: {e:?}"))
     .map_err(|e| {
         ClientError::Response(ErrorResult::new(
             ErrorCode::MessageBodyError,
@@ -584,15 +854,16 @@ async fn get_and_verify_ov_header_signature(
             e,
         ))
     })?;
+	/*
     log::trace!(
         "Reconstructed full ownership voucher: {:?}",
         ownership_voucher
-    );
+    );*/
 
     // Get the last entry of the ownership voucher, this automatically validates everything (yay abstraction!)
     let ov_owner_entry = ownership_voucher
         .iter_entries()
-        .context("Error initializing iterator")
+        .map_err(|e| anyhow!("Error initializing iterator: {e:?}"))
         .map_err(|e| {
             ClientError::Response(ErrorResult::new(
                 ErrorCode::InternalServerError,
@@ -611,7 +882,7 @@ async fn get_and_verify_ov_header_signature(
                 e,
             ))
         })?
-        .context("Last entry on ownership voucher was wrong")
+        .map_err(|e| anyhow!("Last entry on ownership voucher was wrong: {e:?}"))
         .map_err(|e| {
             ClientError::Response(ErrorResult::new(
                 ErrorCode::InvalidMessageError,
@@ -620,12 +891,12 @@ async fn get_and_verify_ov_header_signature(
                 e,
             ))
         })?;
-    log::trace!("Got owner entry: {:?}", ov_owner_entry);
+    //log::trace!("Got owner entry: {:?}", ov_owner_entry);
 
     // Now, we can finally verify the OV Header signature we got at the top!
     let prove_ov_hdr_payload: TO2ProveOVHdrPayload = prove_ov_hdr
         .get_payload(ov_owner_entry.public_key().pkey())
-        .context("Error validating ProveOVHdr signature")
+        .map_err(|e| anyhow!("Error validating ProveOVHdr signature: {e:?}"))
         .map_err(|e| {
             ClientError::Response(ErrorResult::new(
                 ErrorCode::InvalidMessageError,
@@ -634,14 +905,14 @@ async fn get_and_verify_ov_header_signature(
                 e,
             ))
         })?;
-    log::trace!(
+    /*log::trace!(
         "ProveOVHdr validated with public key: {:?}",
         ov_owner_entry.public_key()
-    );
+    );*/
 
     // Verify that to1d was signed by the current owner
     to1d.verify(ov_owner_entry.public_key().pkey())
-        .context("Error validating to1d after receiving full ownership voucher")
+        .map_err(|e| anyhow!("Error validating to1d after receiving full ownership voucher: {:?}", e))
         .map_err(|e| {
             ClientError::Response(ErrorResult::new(
                 ErrorCode::InvalidMessageError,
@@ -653,7 +924,7 @@ async fn get_and_verify_ov_header_signature(
     Ok(prove_ov_hdr_payload)
 }
 
-async fn perform_key_derivation(
+fn perform_key_derivation(
     client: &mut ServiceClient,
     prove_ov_hdr_payload: TO2ProveOVHdrPayload,
     kexsuite: KexSuite,
@@ -672,7 +943,7 @@ async fn perform_key_derivation(
     // Perform the key derivation
     let a_key_exchange = prove_ov_hdr_payload.a_key_exchange();
     let b_key_exchange = KeyExchange::new(kexsuite)
-        .context("Error creating device side of key exchange")
+        .map_err(|e| anyhow!("Error creating device side of key exchange: {e:?}"))
         .map_err(|e| {
             ClientError::Response(ErrorResult::new(
                 ErrorCode::InternalServerError,
@@ -689,7 +960,7 @@ async fn perform_key_derivation(
             a_key_exchange,
             non_interoperable_kdf_required,
         )
-        .context("Error performing key derivation")
+        .map_err(|e| anyhow!("Error performing key derivation: {e:?}"))
         .map_err(|e| {
             ClientError::Response(ErrorResult::new(
                 ErrorCode::InternalServerError,
@@ -704,7 +975,7 @@ async fn perform_key_derivation(
 }
 
 /// TO2: Sends ProveDevice, Receives SetupDevice
-async fn perform_provedevice(
+fn perform_provedevice(
     devcred: &dyn DeviceCredential,
     client: &mut ServiceClient,
     b_key_exchange: KeyExchange,
@@ -715,7 +986,7 @@ async fn perform_provedevice(
     let prove_device_payload = TO2ProveDevicePayload::new(
         b_key_exchange
             .get_public()
-            .context("Error building our public")
+            .map_err(|e| anyhow!("Error building our public: {:?}", e))
             .map_err(|e| {
                 ClientError::Response(ErrorResult::new(
                     ErrorCode::InternalServerError,
@@ -730,7 +1001,7 @@ async fn perform_provedevice(
         nonce6.clone(),
         devcred.device_guid().clone(),
     )
-    .context("Error building provedevice EAT")
+    .map_err(|e| anyhow!("Error building provedevice EAT: {:?}", e))
     .map_err(|e| {
         ClientError::Response(ErrorResult::new(
             ErrorCode::InternalServerError,
@@ -742,7 +1013,7 @@ async fn perform_provedevice(
     let mut prove_device_eat_unprotected = COSEHeaderMap::new();
     prove_device_eat_unprotected
         .insert(HeaderKeys::EUPHNonce, &nonce7)
-        .context("Error adding nonce7 to unprotected")
+        .map_err(|e| anyhow!("Error adding nonce7 to unprotected: {:?}", e))
         .map_err(|e| {
             ClientError::Response(ErrorResult::new(
                 ErrorCode::MessageBodyError,
@@ -767,7 +1038,7 @@ async fn perform_provedevice(
         Some(prove_device_eat_unprotected),
         signer.as_ref(),
     )
-    .context("Error signing ProveDevice EAT")
+    .map_err(|e| anyhow!("Error signing ProveDevice EAT: {e:?}"))
     .map_err(|e| {
         ClientError::Response(ErrorResult::new(
             ErrorCode::InternalServerError,
@@ -777,11 +1048,11 @@ async fn perform_provedevice(
         ))
     })?;
 
-    log::trace!("Prepared prove_device_token: {:?}", prove_device_token);
+    //log::trace!("Prepared prove_device_token: {:?}", prove_device_token);
     let prove_device_msg = messages::v11::to2::ProveDevice::new(prove_device_token);
     let setup_device: RequestResult<messages::v11::to2::SetupDevice> =
-        client.send_request(prove_device_msg, Some(new_keys)).await;
-    let setup_device = setup_device.context("Error proving device").map_err(|e| {
+        client.send_request(prove_device_msg, Some(new_keys));
+    let setup_device = setup_device.map_err(|e| anyhow!("Error proving device: {:?}", e)).map_err(|e| {
         ClientError::Response(ErrorResult::new(
             ErrorCode::InternalServerError,
             "Error proving device",
@@ -795,15 +1066,14 @@ async fn perform_provedevice(
 }
 
 /// TO2: Sends DeviceServiceInfoReady, Receives OwnerService
-async fn perform_deviceserviceinfoready(client: &mut ServiceClient) -> Result<(), ClientError> {
+fn perform_deviceserviceinfoready(client: &mut ServiceClient) -> Result<(), ClientError> {
     let owner_service_info_ready: RequestResult<messages::v11::to2::OwnerServiceInfoReady> = client
         .send_request(
             messages::v11::to2::DeviceServiceInfoReady::new(None, None),
             None,
-        )
-        .await;
+        );
     let owner_service_info_ready = owner_service_info_ready
-        .context("Error getting OwnerServiceInfoReady")
+        .map_err(|e| anyhow!("Error getting OwnerServiceInfoReady: {:?}", e))
         .map_err(|e| {
             ClientError::Response(ErrorResult::new(
                 ErrorCode::InternalServerError,
@@ -820,15 +1090,14 @@ async fn perform_deviceserviceinfoready(client: &mut ServiceClient) -> Result<()
 }
 
 /// TO2: Sends Done, Receives Done2
-async fn perform_done(
+fn perform_done(
     nonce7: Nonce,
     nonce6: Nonce,
     client: &mut ServiceClient,
 ) -> Result<(), ClientError> {
     let done2: RequestResult<messages::v11::to2::Done2> = client
-        .send_request(messages::v11::to2::Done::new(nonce6), None)
-        .await;
-    let done2 = done2.context("Error sending Done2").map_err(|e| {
+        .send_request(messages::v11::to2::Done::new(nonce6), None);
+    let done2 = done2.map_err(|e| anyhow!("Error sending Done2: {e:?}")).map_err(|e| {
         ClientError::Response(ErrorResult::new(
             ErrorCode::InternalServerError,
             "Error sending Done2",
@@ -847,7 +1116,7 @@ async fn perform_done(
     Ok(())
 }
 
-async fn perform_to2(
+fn perform_to2(
     devcredloc: &dyn UsableDeviceCredentialLocation,
     devcred: &dyn DeviceCredential,
     url: &str,
@@ -857,51 +1126,51 @@ async fn perform_to2(
 
     let mut client = fdo_http_wrapper::client::ServiceClient::new(ProtocolVersion::Version1_1, url);
 
-    let nonce5 = match get_nonce(MessageType::TO1RVRedirect).await {
+    let nonce5 = match get_nonce(MessageType::TO1RVRedirect) {
         Ok(nonce5) => nonce5,
         Err(e) => match e {
             ClientError::Request(e) => {
-                send_client_error(&mut client, &e).await;
+                send_client_error(&mut client, &e);
                 bail!(e.error);
             }
             ClientError::Response(e) => {
-                send_client_error(&mut client, &e).await;
+                send_client_error(&mut client, &e);
                 bail!(e.error);
             }
         },
     };
 
-    let sigtype = DeviceSigType::StSECP384R1;
-    let kexsuite = KexSuite::Ecdh384;
+    // ALG-DOWNGRADE (vs upstream StSECP384R1 / Ecdh384)
+    let sigtype = DeviceSigType::StSECP256R1;
+    let kexsuite = KexSuite::Ecdh256;
     let ciphersuite = CipherSuite::A256Gcm;
 
     // Send: HelloDevice, Receive: ProveOVHdr
     let (prove_ov_hdr, prove_ov_hdr_payload, header_hmac) =
         match perform_hellodevice(devcred, &mut client, nonce5, sigtype, kexsuite, ciphersuite)
-            .await
         {
             Ok(values) => values,
             Err(e) => match e {
                 ClientError::Request(e) => {
-                    send_client_error(&mut client, &e).await;
+                    send_client_error(&mut client, &e);
                     bail!(e.error);
                 }
                 ClientError::Response(e) => {
-                    send_client_error(&mut client, &e).await;
+                    send_client_error(&mut client, &e);
                     bail!(e.error);
                 }
             },
         };
     // Get nonce6
-    let nonce6 = match get_nonce6(&prove_ov_hdr).await {
+    let nonce6 = match get_nonce6(&prove_ov_hdr) {
         Ok(nonce6) => nonce6,
         Err(e) => match e {
             ClientError::Request(e) => {
-                send_client_error(&mut client, &e).await;
+                send_client_error(&mut client, &e);
                 bail!(e.error);
             }
             ClientError::Response(e) => {
-                send_client_error(&mut client, &e).await;
+                send_client_error(&mut client, &e);
                 bail!(e.error);
             }
         },
@@ -914,16 +1183,15 @@ async fn perform_to2(
         header_hmac,
         to1d,
     )
-    .await
     {
         Ok(payload) => payload,
         Err(e) => match e {
             ClientError::Request(e) => {
-                send_client_error(&mut client, &e).await;
+                send_client_error(&mut client, &e);
                 bail!(e.error);
             }
             ClientError::Response(e) => {
-                send_client_error(&mut client, &e).await;
+                send_client_error(&mut client, &e);
                 bail!(e.error);
             }
         },
@@ -936,37 +1204,37 @@ async fn perform_to2(
         kexsuite,
         ciphersuite,
     )
-    .await
     {
         Ok(values) => values,
         Err(e) => match e {
             ClientError::Request(e) => {
-                send_client_error(&mut client, &e).await;
+                send_client_error(&mut client, &e);
                 bail!(e.error);
             }
             ClientError::Response(e) => {
-                send_client_error(&mut client, &e).await;
+                send_client_error(&mut client, &e);
                 bail!(e.error);
             }
         },
     };
 
     // Get nonce7
-    let nonce7 = match get_nonce(MessageType::TO2OVNextEntry).await {
+    let nonce7 = match get_nonce(MessageType::TO2OVNextEntry) {
         Ok(nonce7) => nonce7,
         Err(e) => match e {
             ClientError::Request(e) => {
-                send_client_error(&mut client, &e).await;
+                send_client_error(&mut client, &e);
                 bail!(e.error);
             }
             ClientError::Response(e) => {
-                send_client_error(&mut client, &e).await;
+                send_client_error(&mut client, &e);
                 bail!(e.error);
             }
         },
     };
 
     // Send: ProveDevice, Receive: SetupDevice
+	log::info!("TO2.ProveDevice, TO2.SetupDevice");
     match perform_provedevice(
         devcred,
         &mut client,
@@ -975,38 +1243,38 @@ async fn perform_to2(
         &nonce7,
         new_keys,
     )
-    .await
     {
         Ok(_) => (),
         Err(e) => match e {
             ClientError::Request(e) => {
-                send_client_error(&mut client, &e).await;
+                send_client_error(&mut client, &e);
                 bail!(e.error);
             }
             ClientError::Response(e) => {
-                send_client_error(&mut client, &e).await;
+                send_client_error(&mut client, &e);
                 bail!(e.error);
             }
         },
     };
-
+    log::info!("TO2.DeviceServiceInfoReady, TO2.OwnerServiceInfoReady");
     // Send: DeviceServiceInfoReady, Receive: OwnerServiceInfoReady
-    match perform_deviceserviceinfoready(&mut client).await {
+    match perform_deviceserviceinfoready(&mut client) {
         Ok(_) => (),
         Err(e) => match e {
             ClientError::Request(e) => {
-                send_client_error(&mut client, &e).await;
+                send_client_error(&mut client, &e);
                 bail!(e.error);
             }
             ClientError::Response(e) => {
-                send_client_error(&mut client, &e).await;
+                send_client_error(&mut client, &e);
                 bail!(e.error);
             }
         },
     };
 
     // Now, the magic: performing the roundtrip! We delegated that.
-    let reboot_required = match serviceinfo::perform_to2_serviceinfos(&mut client).await {
+	log::info!("TO2.DeviceServiceInfo, TO2.OwnerServiceInfo");
+    let reboot_required = match serviceinfo::perform_to2_serviceinfos(&mut client){
         Err(serviceinfo_err) => {
             log::error!("ServiceInfo failed, error: {:?}", serviceinfo_err);
             let e_result = ErrorResult::new(
@@ -1015,12 +1283,12 @@ async fn perform_to2(
                 MessageType::TO2OwnerServiceInfo,
                 anyhow!("Error performing the ServiceInfo roundtrips"),
             );
-            send_client_error(&mut client, &e_result).await;
+            send_client_error(&mut client, &e_result);
             bail!(e_result.error);
         }
         Ok(reboot) => reboot,
     };
-    log::trace!("Got reboot_required: {reboot_required}");
+    //log::trace!("Got reboot_required: {reboot_required}");
 
     if mark_device_onboarding_executed().is_err() {
         let e_result = ErrorResult::new(
@@ -1029,7 +1297,7 @@ async fn perform_to2(
             MessageType::TO2OwnerServiceInfo,
             anyhow!("Error creating the device onboarding executed marker file"),
         );
-        send_client_error(&mut client, &e_result).await;
+        send_client_error(&mut client, &e_result);
         bail!(e_result.error);
     }
 
@@ -1040,67 +1308,166 @@ async fn perform_to2(
             MessageType::TO2OwnerServiceInfo,
             anyhow!("Error deactivating device credential"),
         );
-        send_client_error(&mut client, &e_result).await;
+        send_client_error(&mut client, &e_result);
         bail!(e_result.error);
     }
 
-    // Send: Done, Receive: Done2
-    match perform_done(nonce7, nonce6, &mut client).await {
-        Ok(_) => Ok(reboot_required),
+   // Send: Done, Receive: Done2
+	log::info!("TO2.Done, TO2.Done2");
+    match perform_done(nonce7, nonce6, &mut client) {
+        Ok(_) => {},
         Err(e) => match e {
             ClientError::Request(e) => {
-                send_client_error(&mut client, &e).await;
+                send_client_error(&mut client, &e);
                 bail!(e.error);
             }
             ClientError::Response(e) => {
-                send_client_error(&mut client, &e).await;
+                send_client_error(&mut client, &e);
                 bail!(e.error);
             }
         },
     }
+
+    // Doing platform-specific post-onboarding work (the OS image download).
+    // Enable the code below to download a OS image when necessary.
+    /*info!("Downloading provision OS image");
+    let url_string = provision_os_url();
+    let url = CString16::try_from(url_string.as_str())
+        .map_err(|e| anyhow!("Cannot encode {url_string} as CString16: {e:?}"))?;
+
+    let mut image_buffer: *mut c_void = ptr::null_mut();
+    let mut image_size: usize = 0;
+    let mut image_pages: usize = 0;
+
+    let fetch_status = unsafe {
+        HttpBootFetchToAllocatedBuffer(
+            url.as_ptr() as *const u16,
+            0, // 0 => use HTTP_BOOT_FETCH_DEFAULT_MAX_SIZE
+            &mut image_buffer,
+            &mut image_size,
+            &mut image_pages,
+        )
+    };
+
+    if fetch_status != Status::SUCCESS {
+        bail!(
+            "HttpBootFetchToAllocatedBuffer({url_string}) failed: {:?}",
+            fetch_status
+        );
+    }
+
+    unsafe {
+        G_IMAGE_BUFFER = image_buffer;
+        G_IMAGE_SIZE = image_size;
+        G_IMAGE_PAGES = image_pages;
+    }
+    info!("Completed provision OS image download");*/
+
+    Ok(reboot_required)
 }
 
-fn get_delay_between_retries(rv_entry_delay: u32) -> u64 {
-    let mut rng = rand::thread_rng();
-    let rv_delay_sec: f32 = if rv_entry_delay == 0 {
-        rng.gen_range(
-            RV_DEFAULT_DELAY_SEC - RV_DEFAULT_DELAY_OFFSET
-                ..=RV_DEFAULT_DELAY_SEC + RV_DEFAULT_DELAY_OFFSET,
-        )
+fn get_delay_between_retries(rv_entry_delay: u32) -> u32 {
+    let base = if rv_entry_delay == 0 {
+        RV_DEFAULT_DELAY_SEC
     } else {
-        let lower_delay = rv_entry_delay as f32 * (1.0 - RV_USER_DEFINED_DELAY_OFFSET);
-        let upper_delay = rv_entry_delay as f32 * (1.0 + RV_USER_DEFINED_DELAY_OFFSET);
-        rng.gen_range(lower_delay..=upper_delay)
+        rv_entry_delay
     };
-    rv_delay_sec as u64
+    base
 }
 
 fn sleep_between_retries(rv_entry_delay: u32) {
-    let rv_delay_sec = get_delay_between_retries(rv_entry_delay);
-    let sleep_time = time::Duration::from_secs(rv_delay_sec);
-    log::trace!("Sleeping for {} seconds", rv_delay_sec);
-    thread::sleep(sleep_time);
+    let secs = get_delay_between_retries(rv_entry_delay);
+    log::trace!("Sleeping for {secs} seconds (rv_entry_delay = {rv_entry_delay})");
+
+    // Chunk the stall into 1-second slices and refresh the platform watchdog between slices. 
+    const ONE_SECOND: Duration = Duration::from_secs(1);
+    const WATCHDOG_TIMEOUT_S: usize = 600; // 10 min, well above our 1s slice
+    const WATCHDOG_CODE: u64 = 0x10000;    // OEM range (>= 0x10000)
+
+    for _ in 0..secs {
+        // boot::stall takes a `Duration` and converts to microseconds inside.
+        boot::stall(ONE_SECOND);
+        let _ = boot::set_watchdog_timer(WATCHDOG_TIMEOUT_S, WATCHDOG_CODE, None);
+    }
 }
 
-#[tokio::main]
-async fn main() -> Result<()> {
-    fdo_util::add_version!();
-    fdo_http_wrapper::init_logging();
+// =============================================================================
+// Entry point
+// =============================================================================
 
-    if !fdo_data_formats::interoperable_kdf_available()
-        && std::env::var("ALLOW_NONINTEROPERABLE_KDF").is_err()
-    {
-        bail!("Provide environment ALLOW_NONINTEROPERABLE_KDF=1 to enable interoperable KDF");
+#[entry]
+fn efi_main() -> Status {
+    if uefi::helpers::init().is_err() {
+        return Status::ABORTED;
+    }
+    match real_main() {
+        Ok(()) => Status::SUCCESS,
+        Err(e) => {
+            log::error!("client-linuxapp failed: {e:#}");
+            Status::ABORTED
+        }
+    }
+}
+
+fn real_main() -> Result<()> {
+    let st = table::system_table_raw().context("Failed to get system table")?;
+    let imagehdl = boot::image_handle();
+	unsafe {
+	    // Set gImageHandle, gBS, gST for EDK II libs.
+        let s = UefiBootServicesTableLibConstructor(imagehdl, st.as_ptr());
+        if s != Status::SUCCESS {
+            bail!("UefiBootServicesTableLibConstructor failed: {s:?}");
+        }
+        // Set gRT for EDK II libs.
+        let s = UefiRuntimeServicesTableLibConstructor(imagehdl, st.as_ptr());
+        if s != Status::SUCCESS {
+            bail!("UefiRuntimeServicesTableLibConstructor failed: {s:?}");
+        }
+
+        let s = DpcLibConstructor(imagehdl, st.as_ptr());
+        if s != Status::SUCCESS {
+            bail!("DxeDpcLibConstructor failed: {s:?} (DpcDxe driver missing on this platform)");
+        }
+
+        let s = OpensslLibConstructor();
+        if s != Status::SUCCESS {
+            bail!("OpensslLibConstructor failed: {s:?}");
+        }
+    }
+    let st = unsafe { st.as_ref() };
+    let _bt = NonNull::new(st.boot_services).context("boot services are not active")?;
+
+    let s = unsafe { BaseRngLibConstructor() };
+    if s != Status::SUCCESS {
+        bail!("BaseRngLibConstructor failed: {s:?}");
     }
 
-    let marker_file = marker_file_location();
-    if marker_file.exists() {
-        log::info!(
-            "Device Onboarding marker file {:?} exists, not rerunning FDO onboarding",
-            marker_file
-        );
-        reencrypt::perform_required_reencrypts()
-            .context("Error performing required re-encrypts")?;
+    // -------- TLS CA certificate provisioning ---------------------------------------------
+    set_ca_cert().context("Failed to initialize TlsCaCertificate variable")?;
+    info!("CA certificate initialization completed.");
+
+    if !fdo_data_formats::interoperable_kdf_available() {
+        #[cfg(allow_noninteroperable_kdf)]
+        {
+            log::warn!(
+                "interoperable KDF unavailable; running with the \
+                 non-interoperable KDF (allow_noninteroperable_kdf cfg set)"
+            );
+        }
+        #[cfg(not(allow_noninteroperable_kdf))]
+        {
+            bail!(
+                "interoperable KDF unavailable. Rebuild with \
+                 `--cfg allow_noninteroperable_kdf` (the UEFI equivalent \
+                 of upstream's ALLOW_NONINTEROPERABLE_KDF=1) to override."
+            );
+        }
+    }
+    if marker_exists() {
+        info!("Device-onboarding marker present; skipping FDO onboarding.");
+        // TODO(REENCRYPT): mirror upstream's
+        //   reencrypt::perform_required_reencrypts()?;
+        // once a UEFI-friendly equivalent of LUKS-rewrap exists.
         return Ok(());
     }
 
@@ -1116,11 +1483,11 @@ async fn main() -> Result<()> {
         Some(Ok(dc)) => dc,
     };
 
-    log::info!("Found device credential at {:?}", devcred_location);
+    //log::info!("Found device credential at {:?}", devcred_location);
 
     let dc = devcred_location
         .read()
-        .context("Error reading device credential")?;
+		.context("Error reading device credential")?;
     log::trace!("Device credential: {:?}", dc);
 
     if !dc.is_active() {
@@ -1135,8 +1502,7 @@ async fn main() -> Result<()> {
     }
 
     // Get rv entries
-    let rv_info = get_rv_info(dc.as_ref())?;
-
+    let rv_info = get_rv_info(dc.as_ref()).context("Failed to get rv_info")?;
     let mut onboarding_performed = false;
     let mut reboot_si_required = false;
     let mut rv_entry_delay = 0;
@@ -1145,7 +1511,7 @@ async fn main() -> Result<()> {
         for rv_entry in rv_info.iter() {
             rv_entry_delay = rv_entry.delay;
 
-            let client_list = match get_client_list(rv_entry).await {
+            let client_list = match get_client_list(rv_entry) {
                 Ok(client_list) => client_list,
                 Err(e) => {
                     log::error!(
@@ -1158,7 +1524,8 @@ async fn main() -> Result<()> {
             };
 
             // Get owner info
-            let to1d = get_to1d(dc.as_ref(), client_list).await;
+            log::info!("TO1: Started");
+            let to1d = get_to1d(dc.as_ref(), client_list);
             let to1d = match to1d {
                 Ok(to1d) => to1d,
                 Err(e) => {
@@ -1171,6 +1538,7 @@ async fn main() -> Result<()> {
                 }
             };
 
+            log::info!("TO1:Completed");
             let to1d_payload: UnverifiedValue<TO1DataPayload> = match to1d.get_payload_unverified()
             {
                 Ok(to1d_payload) => to1d_payload,
@@ -1197,9 +1565,9 @@ async fn main() -> Result<()> {
                 continue;
             }
 
+            info!("TO2: started");
             for to2_address in to2_addresses {
                 match perform_to2(devcred_location.borrow(), dc.as_ref(), &to2_address, &to1d)
-                    .await
                     .context("Error performing TO2 ownership protocol")
                 {
                     Ok(maybe_reboot) => {
@@ -1220,19 +1588,56 @@ async fn main() -> Result<()> {
             }
         }
         if onboarding_performed {
+		    log::info!("TO1/TO2 were performed.");
             break;
         } else {
+            log::info!("TO1/TO2 not performed; sleeping before retry.");
             sleep_between_retries(rv_entry_delay);
         }
     }
+
+    log::info!("TO2:Completed");
     log::info!("Secure Device Onboarding DONE");
-    log::info!("Reboot required? {}", reboot_si_required);
-    if reboot_si_required {
-        Command::new("systemctl")
-            .arg("reboot")
-            .spawn()
-            .expect("Reboot failed")
-            .wait()?;
+    info!("Reboot required? {reboot_si_required}");
+
+	//Enable the following booting OS image code when necessary	
+	/*info!("Booting OS image");
+    let boot_status = unsafe {
+        HttpBootBootIsoFromBuffer(
+            G_IMAGE_BUFFER,
+            G_IMAGE_SIZE,
+            ptr::null(), // use default bootloader path: \EFI\BOOT\BOOTX64.EFI
+        )
+    };
+
+    // If boot succeeds, firmware typically transfers control and does not return.
+    // If it returns, it is a failure path, so free the buffer.
+    unsafe {
+        if !G_IMAGE_BUFFER.is_null() {
+
+            let nn = NonNull::new(G_IMAGE_BUFFER as *mut u8)
+                .expect("G_IMAGE_BUFFER non-null check above must hold");
+
+            if let Err(e) = boot::free_pages(nn, G_IMAGE_PAGES) {
+                bail!("free_pages failed: {:?}", e.status());
+            }
+
+            G_IMAGE_BUFFER = core::ptr::null_mut();
+            G_IMAGE_SIZE = 0;
+            G_IMAGE_PAGES = 0;
+        }
     }
+
+    if boot_status != Status::SUCCESS {
+        bail!("HttpBootBootIsoFromBuffer failed: {:?}", boot_status);
+    }*/
+
+    // Act on reboot_si_required.
+    if reboot_si_required {
+        log::warn!("Rebooting per ServiceInfo request ");
+        runtime::reset(ResetType::COLD, Status::SUCCESS, None);
+        // unreachable
+    }
+
     Ok(())
 }

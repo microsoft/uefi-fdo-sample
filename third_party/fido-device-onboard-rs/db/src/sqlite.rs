@@ -33,7 +33,7 @@ impl DBStoreManufacturer<SqliteConnection> for SqliteManufacturerDB {
     fn insert_ov(ov: &OV, ttl: Option<i64>, conn: &mut SqliteConnection) -> Result<()> {
         let new_ov_manufacturer = NewManufacturerOV {
             guid: ov.header().guid().to_string(),
-            contents: ov.serialize_data()?,
+            contents: ov.serialize_data().map_err(|e| anyhow::anyhow!("serialize_data failed: {e}"))?,
             ttl,
         };
         diesel::insert_into(super::schema::manufacturer_vouchers::table)
@@ -98,7 +98,7 @@ impl DBStoreOwner<SqliteConnection> for SqliteOwnerDB {
     ) -> Result<()> {
         let new_ov_owner = NewOwnerOV {
             guid: ov.header().guid().to_string(),
-            contents: ov.serialize_data()?,
+            contents: ov.serialize_data().map_err(|e| anyhow::anyhow!("serialize_data failed: {e}"))?,
             to2_performed: to2,
             to0_accept_owner_wait_seconds: to0,
         };
@@ -215,7 +215,7 @@ impl DBStoreRendezvous<SqliteConnection> for SqliteRendezvousDB {
     ) -> Result<()> {
         let new_ov_rendezvous = NewRendezvousOV {
             guid: guid.to_string(),
-            contents: ov.serialize_data()?,
+            contents: ov.serialize_data().map_err(|e| anyhow::anyhow!("serialize_data failed: {e}"))?,
             ttl,
         };
         diesel::insert_into(super::schema::rendezvous_vouchers::table)

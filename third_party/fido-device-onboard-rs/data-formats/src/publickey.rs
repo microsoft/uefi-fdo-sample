@@ -75,12 +75,12 @@ impl<'de> Deserialize<'de> for PublicKey {
 
 impl PublicKey {
     fn new(key_type: PublicKeyType, encoding: PublicKeyEncoding, data: Vec<u8>) -> Result<Self> {
-        log::trace!(
+        /*log::trace!(
             "Parsing public key, type: {:?}, encoding: {:?}, data: {:?}",
             key_type,
             encoding,
             data
-        );
+        );*/
         let (certs, pkey) = PublicKey::parse_data(key_type, encoding, &data)?;
 
         Ok(PublicKey {
@@ -235,7 +235,7 @@ impl<'de> Deserialize<'de> for X5Chain {
                 let mut chain = Vec::new();
 
                 while let Some(x509) = seq.next_element::<serde_bytes::ByteBuf>()? {
-                    log::trace!("Deserializing certificate: {:?}", x509);
+                    //log::trace!("Deserializing certificate: {:?}", x509);
                     let x509 = X509::from_der(&x509).map_err(A::Error::custom)?;
                     chain.push(x509);
                 }
@@ -256,7 +256,7 @@ impl Serialize for X5Chain {
         for cert in &self.chain {
             let cert = cert.to_der().map_err(S::Error::custom)?;
             let cert = serde_bytes::ByteBuf::from(cert);
-            log::trace!("Serializing certificate: {:?}", cert);
+            //log::trace!("Serializing certificate: {:?}", cert);
             seq.serialize_element(&cert)?;
         }
         seq.end()
@@ -275,7 +275,7 @@ impl X5Chain {
     pub fn verify_from_x5bag(&self, bag: &X5Bag) -> Result<&X509> {
         self.verify(
             |bag, cert| {
-                log::trace!("Checking for cert {:?} in X5Bag {:?}", cert, bag);
+                //log::trace!("Checking for cert {:?} in X5Bag {:?}", cert, bag);
                 bag.contains(cert)
             },
             bag,
@@ -287,7 +287,7 @@ impl X5Chain {
         self.verify(
             |correct_digest, cert| {
                 let cert_digest = cert.digest(correct_type).unwrap();
-                log::trace!("Checking digest: {}", hex::encode(cert_digest));
+                //log::trace!("Checking digest: {}", hex::encode(cert_digest));
                 correct_digest.eq(&cert_digest)
             },
             digest,
@@ -297,7 +297,7 @@ impl X5Chain {
     pub fn insecure_verify_without_root_verification(&self) -> Result<&X509> {
         self.verify(
             |_, cert| {
-                log::trace!("Trusting any certificate as root, so trusting {:?}", cert);
+                //log::trace!("Trusting any certificate as root, so trusting {:?}", cert);
                 true
             },
             &true,
@@ -308,7 +308,7 @@ impl X5Chain {
     where
         F: Fn(&UD, &X509) -> bool,
     {
-        log::trace!("Validating X5Chain {:?}", self);
+        //log::trace!("Validating X5Chain {:?}", self);
 
         match self.chain.len() {
             0 => Err(Error::InvalidChain(ChainError::Empty)),
@@ -323,17 +323,17 @@ impl X5Chain {
                 for certpos in 0..n - 1 {
                     let cert = &self.chain[certpos];
                     let issuer = &self.chain[certpos + 1];
-                    log::trace!("Validating that {:?} is signed by {:?}", cert, issuer);
+                    //log::trace!("Validating that {:?} is signed by {:?}", cert, issuer);
                     if issuer.issued(cert) != X509VerifyResult::OK {
                         return Err(Error::InvalidChain(ChainError::NonIssuer(certpos)));
                     }
                     if !cert.verify(&issuer.public_key().unwrap())? {
                         return Err(Error::InvalidChain(ChainError::InvalidSignedCert(certpos)));
                     }
-                    log::trace!("Checking if {:?} is a trusted root", issuer);
+                    //log::trace!("Checking if {:?} is a trusted root", issuer);
                     if is_trusted_root(user_data, issuer) {
                         // We have chained up to a trusted root, so we're all good
-                        log::trace!("Was a trusted root, returning leaf certificate");
+                        //log::trace!("Was a trusted root, returning leaf certificate");
                         return Ok(&self.chain[0]);
                     }
                 }

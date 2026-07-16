@@ -15,7 +15,7 @@ pub trait DeviceCredential: std::fmt::Debug {
 
     fn get_signer(
         &self,
-    ) -> Result<Box<dyn aws_nitro_enclaves_cose::crypto::SigningPrivateKey>, Error>;
+    ) -> Result<Box<dyn aws_nitro_enclaves_cose::crypto::SigningPrivateKey>, anyhow::Error>;
 }
 
 pub mod file;

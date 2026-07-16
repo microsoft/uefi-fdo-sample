@@ -1,31 +1,48 @@
-use std::env;
-use std::fs;
-use std::path::Path;
-
 use anyhow::{anyhow, Context, Result};
+
+extern crate alloc;
+use alloc::boxed::Box;
+use alloc::format;
+use alloc::string::{String, ToString};
+use alloc::vec::Vec;
 
 use fdo_data_formats::{devicecredential::FileDeviceCredential, DeviceCredential, Serializable};
 
+// Filesystem backend imports
+#[cfg(uefi_filesystem)]
+use uefi::fs::helper as fs;
+
+// UEFI-variable backend imports (only needed when filesystem is OFF)
+#[cfg(not(uefi_filesystem))]
+use uefi::{cstr16, guid, runtime, CStr16};
+#[cfg(not(uefi_filesystem))]
+use uefi::runtime::{VariableAttributes, VariableVendor};
+
+#[cfg(not(uefi_filesystem))]
+pub const ONBOARD_DEVINFO_GUID: &VariableVendor =
+    &VariableVendor(guid!("d5860f66-c17f-11f0-91d9-00155d901004"));
+#[cfg(not(uefi_filesystem))]
+pub const ONBOARD_DEVINFO_VAR: &CStr16 = cstr16!("OnboardDevInfo");
+#[cfg(not(uefi_filesystem))]
+pub const ONBOARD_DEVINFO_VARATTR: VariableAttributes = VariableAttributes::NON_VOLATILE
+                                   .union(VariableAttributes::BOOTSERVICE_ACCESS)
+                                   .union(VariableAttributes::RUNTIME_ACCESS);
+
 pub fn find() -> Option<Result<Box<dyn UsableDeviceCredentialLocation>>> {
     let device_credential_locations: &[Box<dyn DeviceCredentialLocation>] = &[
-        Box::new(FileSystemPath {
-            path: "/sys/firmware/qemu_fw_cfg/by_name/opt/device_onboarding/devicecredential/raw"
-                .to_string(),
-            deactivation_method: DeactivationMethod::None,
+        #[cfg(uefi_filesystem)]
+        Box::new(DeviceCredentialBackend {
+            path: "\\fdo_config\\device-credentials".to_string(),
+            deactivation_method: DeactivationMethod::Deactivate,
         }),
-        Box::new(FileSystemPathEnv {
-            env_var: "DEVICE_CREDENTIAL".to_string(),
-        }),
-        Box::new(FileSystemPath {
-            path: "/etc/device-credentials".to_string(),
+        #[cfg(not(uefi_filesystem))]
+        Box::new(DeviceCredentialBackend {
             deactivation_method: DeactivationMethod::Deactivate,
         }),
     ];
 
     for devcredloc in device_credential_locations {
-        log::trace!("Checking for device credential at {:?}", devcredloc);
         if let Some(v) = devcredloc.resolve() {
-            log::trace!("Resolved to: {:?}", v);
             return Some(v);
         }
     }
@@ -40,7 +57,7 @@ enum DeactivationMethod {
     Deactivate,
 }
 
-pub trait DeviceCredentialLocation: std::fmt::Debug {
+pub trait DeviceCredentialLocation: core::fmt::Debug {
     fn resolve(&self) -> Option<Result<Box<dyn UsableDeviceCredentialLocation>>>;
 }
 
@@ -50,94 +67,164 @@ pub trait UsableDeviceCredentialLocation: DeviceCredentialLocation {
 }
 
 #[derive(Debug, Clone)]
-struct FileSystemPath {
+struct DeviceCredentialBackend {
+    #[cfg(uefi_filesystem)]
     path: String,
     deactivation_method: DeactivationMethod,
 }
 
-impl DeviceCredentialLocation for FileSystemPath {
+impl DeviceCredentialLocation for DeviceCredentialBackend {
     fn resolve(&self) -> Option<Result<Box<dyn UsableDeviceCredentialLocation>>> {
-        if Path::new(&self.path).exists() {
-            Some(Ok(Box::new(self.clone())))
-        } else {
-            log::trace!("No (device credential) file exists at {}", &self.path);
-            None
+        // Only "resolve" if the credential source actually exists.
+
+        #[cfg(uefi_filesystem)]
+        {
+            // Cheap existence check: attempt read; if missing -> None, else Ok(self)
+            match fs::read(&self.path) {
+                Ok(_) => Some(Ok(Box::new(self.clone()))),
+                Err(_) => None,
+            }
+        }
+
+        #[cfg(not(uefi_filesystem))]
+        {
+            // If the variable isn't present, treat as "not resolved".
+            match runtime::get_variable_boxed(ONBOARD_DEVINFO_VAR, ONBOARD_DEVINFO_GUID) {
+                Ok((_data, _attrs)) => Some(Ok(Box::new(self.clone()))),
+                Err(_) => None,
+            }
         }
     }
 }
 
-impl UsableDeviceCredentialLocation for FileSystemPath {
+impl UsableDeviceCredentialLocation for DeviceCredentialBackend {
     fn read(&self) -> Result<Box<dyn DeviceCredential>> {
-        let contents = fs::read(&self.path)
-            .with_context(|| format!("Error reading (device credential) file at {}", &self.path))?;
+        let contents = self.load_raw()?;
+
         let fdc = FileDeviceCredential::deserialize_data(&contents)
-            .with_context(|| format!("Error parsing device credential from {}", &self.path))?;
+            .map_err(|e| anyhow!("{:?}", e))
+            .with_context(|| {
+                format!("Error parsing device credential from {}", self.source_desc())
+            })?;
+
         Ok(Box::new(fdc))
     }
 
     fn deactivate(&self) -> Result<()> {
         match self.deactivation_method {
             DeactivationMethod::None => Ok(()),
-            DeactivationMethod::Delete => fs::remove_file(&self.path)
-                .with_context(|| format!("Error deleting file at {}", &self.path)),
+            DeactivationMethod::Delete => {
+                #[cfg(uefi_filesystem)]
+                {
+                    fs::remove_file(&self.path).with_context(|| {
+                        format!("Failed to delete device credential {}", self.source_desc())
+                    })?;
+                    Ok(())
+                }
+
+                #[cfg(not(uefi_filesystem))]
+                {
+                    runtime::delete_variable(ONBOARD_DEVINFO_VAR, ONBOARD_DEVINFO_GUID)
+                        .map_err(|e| {
+                            anyhow!(
+                                "Failed to delete device credential {}: {:?}",
+                                self.source_desc(),
+                                e
+                            )
+                        })?;
+                    Ok(())
+                }
+            }
             DeactivationMethod::Deactivate => self.perform_deactivation(),
         }
     }
 }
 
-impl FileSystemPath {
+impl DeviceCredentialBackend {
+    fn source_desc(&self) -> String {
+        #[cfg(uefi_filesystem)]
+        {
+            format!("file {}", self.path)
+        }
+        #[cfg(not(uefi_filesystem))]
+        {
+            format!(
+                "UEFI variable {} ({:?})",
+                ONBOARD_DEVINFO_VAR.to_string(),
+                ONBOARD_DEVINFO_GUID
+            )
+        }
+    }
+
+    fn load_raw(&self) -> Result<Vec<u8>> {
+        #[cfg(uefi_filesystem)]
+        {
+            fs::read(&self.path).with_context(|| {
+                format!("Failed to read device credential from {}", self.source_desc())
+            })
+        }
+
+        #[cfg(not(uefi_filesystem))]
+        {
+            let (u8data, _attrs) =
+                runtime::get_variable_boxed(ONBOARD_DEVINFO_VAR, ONBOARD_DEVINFO_GUID).map_err(
+                    |e| {
+                        anyhow!(
+                            "Failed to read device credential from {}: {:?}",
+                            self.source_desc(),
+                            e
+                        )
+                    },
+                )?;
+            Ok(u8data.to_vec())
+        }
+    }
+
+    fn store_raw(&self, new_contents: Vec<u8>) -> Result<()> {
+        #[cfg(uefi_filesystem)]
+        {
+            fs::write(&self.path, new_contents).with_context(|| {
+                format!("Failed to write device credential to {}", self.source_desc())
+            })?;
+            Ok(())
+        }
+
+        #[cfg(not(uefi_filesystem))]
+        {
+            let u8data: &[u8] = new_contents.as_slice();
+            runtime::set_variable(
+                ONBOARD_DEVINFO_VAR,
+                ONBOARD_DEVINFO_GUID,
+                ONBOARD_DEVINFO_VARATTR,
+                u8data,
+            )
+            .map_err(|e| {
+                anyhow!(
+                    "Failed to write device credential to {}: {:?}",
+                    self.source_desc(),
+                    e
+                )
+            })?;
+            Ok(())
+        }
+    }
+
     fn perform_deactivation(&self) -> Result<()> {
-        let contents = fs::read(&self.path)
-            .with_context(|| format!("Error reading (device credential) file at {}", &self.path))?;
+        let contents = self.load_raw()?;
+
         let mut fdc = FileDeviceCredential::deserialize_data(&contents)
-            .with_context(|| format!("Error parsing device credential from {}", &self.path))?;
+            .map_err(|e| anyhow!("{:?}", e))
+            .with_context(|| {
+                format!("Error parsing device credential from {}", self.source_desc())
+            })?;
 
         fdc.active = false;
+
         let new_dc_contents = fdc
             .serialize_data()
-            .context("Error serializing deactivating device credential")?;
-        self.write(new_dc_contents)
+            .map_err(|e| anyhow!("Error serializing deactivated device credential: {:?}", e))?;
+
+        self.store_raw(new_dc_contents)
             .context("Error writing out new device credential for deactivation")
-    }
-
-    fn write(&self, new_contents: Vec<u8>) -> Result<()> {
-        fs::write(&self.path, new_contents)
-            .with_context(|| format!("Error writing to file at {}", &self.path))
-    }
-}
-
-#[derive(Debug)]
-struct FileSystemPathEnv {
-    env_var: String,
-}
-
-impl DeviceCredentialLocation for FileSystemPathEnv {
-    fn resolve(&self) -> Option<Result<Box<dyn UsableDeviceCredentialLocation>>> {
-        let env_val = match env::var_os(&self.env_var) {
-            None => return None,
-            Some(v) => match v.into_string() {
-                Ok(s) => s,
-                Err(_) => return Some(Err(anyhow!("Invalid environment variable value"))),
-            },
-        };
-        let deactivation_method = match env::var_os(format!("{}_DELETE", &self.env_var)) {
-            None => match env::var_os(format!("{}_DEACTIVATE", &self.env_var)) {
-                None => DeactivationMethod::None,
-                Some(_) => DeactivationMethod::Deactivate,
-            },
-            Some(_) => DeactivationMethod::Delete,
-        };
-        log::trace!(
-            "Resolved environment variable {} to filesystem path {} (deactivation method {:?})",
-            &self.env_var,
-            &env_val,
-            &deactivation_method,
-        );
-
-        FileSystemPath {
-            path: env_val,
-            deactivation_method,
-        }
-        .resolve()
     }
 }
