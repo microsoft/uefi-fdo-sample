@@ -1,6 +1,12 @@
 use bitflags::bitflags;
 use foreign_types::{ForeignType, ForeignTypeRef};
-use libc::c_int;
+use core::ffi::c_long;
+use core::ffi::c_int;
+use core::ffi::c_ulonglong;
+use core::ffi::c_ulong;
+use core::ffi::c_uint;
+use core::ffi::c_void;
+use core::ffi::c_char;
 use std::mem;
 use std::ptr;
 
@@ -75,7 +81,7 @@ bitflags! {
         const NOCRL = ffi::PKCS7_NOCRL;
         const PARTIAL = ffi::PKCS7_PARTIAL;
         const REUSE_DIGEST = ffi::PKCS7_REUSE_DIGEST;
-        #[cfg(not(any(ossl101, ossl102, libressl)))]
+        #[cfg(ossl110)]
         const NO_DUAL_CONTENT = ffi::PKCS7_NO_DUAL_CONTENT;
     }
 }

@@ -1,4 +1,12 @@
-use libc::*;
+use core::ffi::c_long;
+use core::ffi::c_int;
+use core::ffi::c_ulonglong;
+use core::ffi::c_ulong;
+use core::ffi::c_uint;
+use core::ffi::c_void;
+use core::ffi::c_char;
+use core::ffi::c_uchar;
+
 
 use super::super::*;
 
@@ -36,8 +44,8 @@ extern "C" {
 const_ptr_api! {
     extern "C" {
         pub fn PKCS12_create(
-            pass: #[const_ptr_if(any(ossl110, libressl280))] c_char,
-            friendly_name: #[const_ptr_if(any(ossl110, libressl280))] c_char,
+            pass: *const c_char,
+            friendly_name: *const c_char,
             pkey: *mut EVP_PKEY,
             cert: *mut X509,
             ca: *mut stack_st_X509,

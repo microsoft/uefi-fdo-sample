@@ -1,32 +1,34 @@
 use super::super::*;
-use libc::*;
+use core::ffi::c_long;
+use core::ffi::c_int;
+use core::ffi::c_ulonglong;
+use core::ffi::c_ulong;
+use core::ffi::c_uint;
+use core::ffi::c_void;
+use core::ffi::c_char;
+use core::ffi::c_uchar;
 
 pub enum CMS_ContentInfo {}
 
 extern "C" {
-    #[cfg(ossl101)]
     pub fn CMS_ContentInfo_free(cms: *mut CMS_ContentInfo);
 }
 
 const_ptr_api! {
     extern "C" {
-        #[cfg(ossl101)]
         pub fn i2d_CMS_ContentInfo(a: #[const_ptr_if(ossl300)] CMS_ContentInfo, pp: *mut *mut c_uchar) -> c_int;
     }
 }
 
 extern "C" {
-    #[cfg(ossl101)]
     pub fn d2i_CMS_ContentInfo(
         a: *mut *mut CMS_ContentInfo,
         pp: *mut *const c_uchar,
         length: c_long,
     ) -> *mut CMS_ContentInfo;
 
-    #[cfg(ossl101)]
     pub fn SMIME_read_CMS(bio: *mut BIO, bcont: *mut *mut BIO) -> *mut CMS_ContentInfo;
 
-    #[cfg(ossl101)]
     pub fn CMS_sign(
         signcert: *mut X509,
         pkey: *mut EVP_PKEY,
@@ -35,7 +37,6 @@ extern "C" {
         flags: c_uint,
     ) -> *mut CMS_ContentInfo;
 
-    #[cfg(ossl101)]
     pub fn CMS_verify(
         cms: *mut CMS_ContentInfo,
         certs: *mut stack_st_X509,
@@ -45,7 +46,6 @@ extern "C" {
         flags: c_uint,
     ) -> c_int;
 
-    #[cfg(ossl101)]
     pub fn CMS_encrypt(
         certs: *mut stack_st_X509,
         data: *mut BIO,
@@ -53,7 +53,6 @@ extern "C" {
         flags: c_uint,
     ) -> *mut CMS_ContentInfo;
 
-    #[cfg(ossl101)]
     pub fn CMS_decrypt(
         cms: *mut CMS_ContentInfo,
         pkey: *mut EVP_PKEY,

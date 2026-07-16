@@ -10,6 +10,7 @@
 
 use core::fmt;
 use core::num::NonZeroU32;
+use core::convert::TryFrom;
 
 #[cfg(feature = "std")] use std::boxed::Box;
 
@@ -84,7 +85,7 @@ impl Error {
     /// that it works in `no_std` contexts. If this method returns `None`, the
     /// error value can still be formatted via the `Display` implementation.
     #[inline]
-    pub fn raw_os_error(&self) -> Option<i32> {
+    pub fn raw_os_error(&self) -> Option<usize> {
         #[cfg(feature = "std")]
         {
             if let Some(e) = self.inner.downcast_ref::<std::io::Error>() {
@@ -92,7 +93,9 @@ impl Error {
             }
         }
         match self.code() {
-            Some(code) if u32::from(code) < Self::INTERNAL_START => Some(u32::from(code) as i32),
+            Some(code) if u32::from(code) < Self::INTERNAL_START => {
+                usize::try_from(u32::from(code)).ok()
+            }
             _ => None,
         }
     }

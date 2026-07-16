@@ -1,7 +1,13 @@
 //! PKCS #12 archives.
 
 use foreign_types::{ForeignType, ForeignTypeRef};
-use libc::c_int;
+use core::ffi::c_long;
+use core::ffi::c_int;
+use core::ffi::c_ulonglong;
+use core::ffi::c_ulong;
+use core::ffi::c_uint;
+use core::ffi::c_void;
+use core::ffi::c_char;
 use std::ffi::CString;
 use std::ptr;
 
@@ -23,7 +29,7 @@ foreign_type_and_impl_send_sync! {
     pub struct Pkcs12;
     pub struct Pkcs12Ref;
 }
-
+/*
 impl Pkcs12Ref {
     to_der! {
         /// Serializes the `Pkcs12` to its standard DER encoding.
@@ -226,6 +232,8 @@ impl Pkcs12Builder {
     pub fn build2(&self, password: &str) -> Result<Pkcs12, ErrorStack> {
         unsafe {
             let pass = CString::new(password).unwrap();
+            #[cfg(not(any(boringssl, awslc_fips)))]
+            let pass_len = pass.as_bytes().len();
             let pass = pass.as_ptr();
             let friendly_name = self.name.as_ref().map_or(ptr::null(), |p| p.as_ptr());
             let pkey = self.pkey.as_ref().map_or(ptr::null(), |p| p.as_ptr());
@@ -240,7 +248,7 @@ impl Pkcs12Builder {
 
             // According to the OpenSSL docs, keytype is a non-standard extension for MSIE,
             // It's values are KEY_SIG or KEY_EX, see the OpenSSL docs for more information:
-            // https://www.openssl.org/docs/manmaster/crypto/PKCS12_create.html
+            // https://docs.openssl.org/master/man3/PKCS12_create/
             let keytype = 0;
 
             let pkcs12 = cvt_p(ffi::PKCS12_create(
@@ -257,9 +265,9 @@ impl Pkcs12Builder {
             ))
             .map(Pkcs12)?;
 
-            #[cfg(not(boringssl))]
+            #[cfg(not(any(boringssl, awslc_fips)))]
             // BoringSSL does not support overriding the MAC and will always
-            // use SHA-1
+            // use SHA-1.
             {
                 let md_type = self
                     .mac_md
@@ -269,7 +277,7 @@ impl Pkcs12Builder {
                 cvt(ffi::PKCS12_set_mac(
                     pkcs12.as_ptr(),
                     pass,
-                    -1,
+                    pass_len.try_into().unwrap(),
                     ptr::null_mut(),
                     0,
                     self.mac_iter,
@@ -401,3 +409,4 @@ mod test {
         assert_eq!(parsed.ca.unwrap().len(), 1);
     }
 }
+*/

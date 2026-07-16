@@ -1,0 +1,16 @@
+## @file
+#  Package declaration for FdoLibsPkg.
+#
+#  Provides the HttpBootFetchLib library and associated FDO provisioning
+#  helpers used by the FDO client application.
+#
+#  Copyright (c) Microsoft Corporation.
+#  SPDX-License-Identifier: BSD-2-Clause-Patent
+##
+
+[Defines]
+  DEC_SPECIFICATION              = 0x0001001C
+  PACKAGE_NAME                   = FdoLibsPkg
+  PACKAGE_GUID                   = 7b6e4c52-11e3-4e6f-8ac0-55c9c3c9d801
+  PACKAGE_VERSION                = 0.1
+

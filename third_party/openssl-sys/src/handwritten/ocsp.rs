@@ -1,5 +1,13 @@
 use super::super::*;
-use libc::*;
+use core::ffi::c_long;
+use core::ffi::c_int;
+use core::ffi::c_ulonglong;
+use core::ffi::c_ulong;
+use core::ffi::c_uint;
+use core::ffi::c_void;
+use core::ffi::c_char;
+use core::ffi::c_uchar;
+
 
 pub enum OCSP_CERTID {}
 
@@ -9,14 +17,12 @@ pub enum OCSP_REQUEST {}
 
 pub enum OCSP_BASICRESP {}
 
-const_ptr_api! {
-    extern "C" {
-        pub fn OCSP_cert_to_id(
-            dgst: *const EVP_MD,
-            subject: #[const_ptr_if(any(ossl110, libressl281))] X509,
-            issuer: #[const_ptr_if(any(ossl110, libressl281))] X509,
-        ) -> *mut OCSP_CERTID;
-    }
+extern "C" {
+    pub fn OCSP_cert_to_id(
+        dgst: *const EVP_MD,
+        subject: *const X509,
+        issuer: *const X509,
+    ) -> *mut OCSP_CERTID;
 }
 
 extern "C" {
