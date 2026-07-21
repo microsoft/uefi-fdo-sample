@@ -22,6 +22,54 @@ This project may contain trademarks or logos for projects, products, or services
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for more information.
 
+# Instructions to set up a self-hosted runner and start a code build
+1. Set up a virtual machine using Hyper-V and install Windows Server in the virtual machine.
+
+2. To create a VM, see [Create a virtual machine in Hyper-V](https://learn.microsoft.com/en-us/windows-server/virtualization/hyper-v/get-started/create-a-virtual-machine-in-hyper-v?tabs=hyper-v-manager) for details.
+   - Settings:
+     - Generation 2
+     - Memory 8 GB
+     - Hard Drive 200 GB
+
+3. Installing Docker in Windows VM
+   - Invoke-WebRequest -UseBasicParsing "https://raw.githubusercontent.com/microsoft/Windows-Containers/Main/helpful_tools/Install-DockerCE/install-docker-ce.ps1" -OutFile install-docker-ce.ps1
+   - Review install-docker-ce.ps1 before executing it.
+   - .\install-docker-ce.ps1
+
+4. Enable required Windows Containers feature.
+   - Run PowerShell as Administrator.
+   - Run the following command in PowerShell:
+     - Enable-WindowsOptionalFeature -Online -FeatureName Containers -All
+   - Restart virtual machine
+
+5. Register the self-hosted runner with GitHub
+   - Go to https://github.com/microsoft/uefi-fdo-sample repo
+   - Click Settings->Actions->Runners
+   - Click New self-hosted runner
+     - Select:
+       - OS: Windows
+       - Architecture: x64
+
+     - GitHub shows commands to download/configure/start a runner. Run these commands in the Windows VM.
+
+6. Start a code build
+   - Change the following settings
+     - Replace MANUFACTURING_SERVER_URL with a valid FDO manufacturing server URL in third_party/fido-device-onboard-rs/manufacturing-client/src/main.rs.
+     - When HTTPS URL is used:
+       - Update FDO_RV_CA_CERT, FDO_ONBOARD_CA_CERT, HTTPS_SERVER_CA_CERT certificates in third_party/fido-device-onboard-rs/client-linuxapp/src/main.rs.
+        - Replace PROVISION_OS_HTTPS_SERVER with a valid HTTPS server URL in third_party/fido-device-onboard-rs/client-linuxapp/src/main.rs if you need to download provision OS ISO image.
+       - Enable the booting OS image code in third_party/fido-device-onboard-rs/client-linuxapp/src/main.rs if you want to boot a provision OS.
+
+   - Start a runner in Windows VM
+     ```powershell
+     cd C:\actions-runner
+     .\run.cmd
+     ```
+   - Go go https://github.com/microsoft/uefi-fdo-sample
+   - Click Actions
+   - Click Build FDO UEFI EFI Binaries on top-left corner.
+   - Click Run workflow on the right.
+
 ---
 
 _This repository is intended as an example or learning tool._
