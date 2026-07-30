@@ -55,8 +55,12 @@ mod file_system;
 mod path;
 mod uefi_types;
 
+/// A fs helper
+pub mod helper;
+
 pub use dir_entry_iter::*;
 pub use file_system::*;
 pub use path::*;
+
 
 use uefi_types::*;

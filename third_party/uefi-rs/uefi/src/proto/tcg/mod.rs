@@ -15,6 +15,8 @@
 
 pub mod v1;
 pub mod v2;
+#[cfg(target_arch = "x86_64")]
+pub mod tpm2_x64_bindings;
 
 pub use uefi_raw::protocol::tcg::{AlgorithmId, EventType};
 
