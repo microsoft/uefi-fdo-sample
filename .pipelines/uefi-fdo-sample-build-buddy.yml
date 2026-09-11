@@ -43,8 +43,8 @@ variables:
   system.debug: ${{ parameters.debug }}
 
   # OneBranch auto-publishes whatever lands here as the build artifact.
-#  ob_outputDirectory: '$(Build.ArtifactStagingDirectory)/ONEBRANCH_ARTIFACT'
-#  ob_artifactBaseName: 'drop'
+  ob_outputDirectory: '$(Build.ArtifactStagingDirectory)/ONEBRANCH_ARTIFACT'
+  ob_artifactBaseName: 'drop'
 
 resources:
   repositories:
@@ -79,8 +79,8 @@ extends:
             pool:
               type: linux
 
-#            variables:
-#              ob_outputDirectory: '$(Build.ArtifactStagingDirectory)/ONEBRANCH_ARTIFACT'
+            variables:
+              ob_outputDirectory: '$(Build.ArtifactStagingDirectory)/ONEBRANCH_ARTIFACT'
 
             steps:
               - checkout: self
@@ -109,13 +109,13 @@ extends:
                   failOnAlert: false
                   sourceScanPath: '$(Build.SourcesDirectory)'
 
-#              - script: |
-#                  set -e
-#                  mkdir -p "$(ob_outputDirectory)"
-#                  {
-#                    echo "Repository : uefi-fdo-sample"
-#                    echo "Branch     : $(Build.SourceBranchName)"
-#                    echo "Build      : $(Build.BuildNumber)"
-#                    echo "Component Governance scan completed."
-#                  } > "$(ob_outputDirectory)/cg-summary.txt"
-#                displayName: Stage output artifact
+              - script: |
+                  set -e
+                  mkdir -p "$(ob_outputDirectory)"
+                  {
+                    echo "Repository : uefi-fdo-sample"
+                    echo "Branch     : $(Build.SourceBranchName)"
+                    echo "Build      : $(Build.BuildNumber)"
+                    echo "Component Governance scan completed."
+                  } > "$(ob_outputDirectory)/cg-summary.txt"
+                displayName: Stage output artifact
