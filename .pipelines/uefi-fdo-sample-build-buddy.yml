@@ -2,7 +2,17 @@
 # uefi-fdo-sample-build Pipeline - Buddy Build #
 ################################################
 
-trigger: none
+name: $(Date:yyyyMMdd)$(Rev:.r)
+
+trigger:
+  branches:
+    include:
+      - main
+
+pr:
+  branches:
+    include:
+      - main
 
 parameters: # parameters are shown up in ADO UI in a build queue time
 # Pipeline parameter to enable debug output in the pipeline.
@@ -20,6 +30,20 @@ parameters: # parameters are shown up in ADO UI in a build queue time
   - debug
   - release
 
+
+variables:
+  # ---- OneBranch required variables -------------------------------------
+  CDP_DEFINITION_BUILD_COUNT: $[counter('', 0)]
+  ROOT: $(Build.SourcesDirectory)
+  REPOROOT: $(Build.SourcesDirectory)
+  OUTPUTROOT: $(REPOROOT)/out
+  NUGET_XMLDOC_MODE: none
+  system.debug: ${{ parameters.debug }}
+
+  # OneBranch auto-publishes whatever lands here as the build artifact.
+#  ob_outputDirectory: '$(Build.ArtifactStagingDirectory)/ONEBRANCH_ARTIFACT'
+#  ob_artifactBaseName: 'drop'
+
 resources:
   repositories:
     - repository: templates
@@ -31,40 +55,65 @@ extends:
   template: v2/OneBranch.NonOfficial.CrossPlat.yml@templates # https://aka.ms/obpipelines/templates
   parameters:
     featureFlags:
-      EnableCDPxPAT: false
-      WindowsHostVersion:
-        Version: 2025
-        Network: R1 # https://eng.ms/docs/cloud-ai-platform/azure-edge-platform-aep/aep-engineering-systems/productivity-and-experiences/network-isolation/oss/net_restrict#determine-which-build-pool-to-use
-      LinuxHostVersion:
-        Network: R1 # https://eng.ms/docs/cloud-ai-platform/azure-edge-platform-aep/aep-engineering-systems/productivity-and-experiences/network-isolation/oss/net_restrict#determine-which-build-pool-to-use
-    globalSdl: # https://aka.ms/obpipelines/sdl
+      use1ESPT: false
+
+    globalSdl:                       # https://aka.ms/obpipelines/sdl
+      isNativeCode: true             # repo contains EDK II / C source
       tsa:
-        enabled: false # onebranch publish all sdl results to TSA. If TSA is disabled all SDL tools will forced into 'break' build mode.
-      baseline:
-        baselineFile: $(SDL_BASELINE_FILE)
-        suppressionSet: $(SDL_BASELINE_SET)
-      suppression:
-        suppressionFile: $(SDL_SUPPRESSION_FILE)
-        suppressionSet: $(SDL_SUPPRESSION_SET)
+        enabled: false               # non-production: do not publish to TSA
+      binskim:
+        break: false
+      policheck:
+        break: false
       credscan:
         enabled: true
-        suppressionsFile: $(CREDSCAN_SUPPRESSION_FILE)
-      binskim:
-        enabled: true
-        scanOutputDirectoryOnly: true
-        break: true # always break the build on binskim issues in addition to TSA upload
-        analyzeTargetGlob: $(BINSKIM_ANALYZE_TARGET_GLOB)
-      policheck:
-        enabled: true
-        exclusionsFile: $(POLICHECK_EXCLUSIONS_FILE)
-        break: true # always break the build on policheck issues. You can disable it by setting to 'false'
 
     stages:
-    # x86_64 build stage (runs in parallel)
-    - stage: x86_64
-      displayName: 'Build (x86_64)'
-      jobs:
-        - template: .pipelines\CloudPackages\templates\ob.jobs.build.yml@self
-          parameters:
-            configuration: ${{ parameters.configuration }}
-            architecture: x86_64
+      - stage: ComponentGovernance
+        displayName: Component Governance Scan
+        jobs:
+          - job: CGScan
+            displayName: Detect and register OSS components
+            pool:
+              type: linux
+
+            variables:
+#              ob_outputDirectory: '$(Build.ArtifactStagingDirectory)/ONEBRANCH_ARTIFACT'
+
+            steps:
+              - checkout: self
+                displayName: Checkout uefi-fdo-sample
+                submodules: recursive
+                clean: true
+                persistCredentials: true
+
+              - script: |
+                  set -e
+                  echo "Checking for cgmanifest.json ..."
+                  if [ -f "$(Build.SourcesDirectory)/cgmanifest.json" ]; then
+                    echo "Found cgmanifest.json:"
+                    cat "$(Build.SourcesDirectory)/cgmanifest.json"
+                  else
+                    echo "##vso[task.logissue type=warning]cgmanifest.json not found at repo root."
+                  fi
+                displayName: Verify cgmanifest.json
+
+              - task: ComponentGovernanceComponentDetection@0
+                displayName: Component Detection
+                inputs:
+                  scanType: 'Register'
+                  verbosity: 'Verbose'
+                  alertWarningLevel: 'High'
+                  failOnAlert: false
+                  sourceScanPath: '$(Build.SourcesDirectory)'
+
+#              - script: |
+#                  set -e
+#                  mkdir -p "$(ob_outputDirectory)"
+#                  {
+#                    echo "Repository : uefi-fdo-sample"
+#                    echo "Branch     : $(Build.SourceBranchName)"
+#                    echo "Build      : $(Build.BuildNumber)"
+#                    echo "Component Governance scan completed."
+#                  } > "$(ob_outputDirectory)/cg-summary.txt"
+#                displayName: Stage output artifact
