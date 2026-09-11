@@ -67,6 +67,4 @@ extends:
         - template: .pipelines\CloudPackages\templates\ob.jobs.build.yml@self
           parameters:
             configuration: ${{ parameters.configuration }}
-            publishToFeed: ${{ parameters.publishToFeed }}
-            feedName: ${{ parameters.feedName }}
             architecture: x86_64
