@@ -19,3 +19,54 @@ parameters: # parameters are shown up in ADO UI in a build queue time
   values:
   - debug
   - release
+
+resources:
+  repositories:
+    - repository: templates
+      type: git
+      name: OneBranch.Pipelines/GovernedTemplates
+      ref: refs/heads/main
+
+extends:
+  template: v2/OneBranch.NonOfficial.CrossPlat.yml@templates # https://aka.ms/obpipelines/templates
+  parameters:
+    featureFlags:
+      EnableCDPxPAT: false
+      WindowsHostVersion:
+        Version: 2025
+        Network: R1 # https://eng.ms/docs/cloud-ai-platform/azure-edge-platform-aep/aep-engineering-systems/productivity-and-experiences/network-isolation/oss/net_restrict#determine-which-build-pool-to-use
+      LinuxHostVersion:
+        Network: R1 # https://eng.ms/docs/cloud-ai-platform/azure-edge-platform-aep/aep-engineering-systems/productivity-and-experiences/network-isolation/oss/net_restrict#determine-which-build-pool-to-use
+    globalSdl: # https://aka.ms/obpipelines/sdl
+      tsa:
+        enabled: false # onebranch publish all sdl results to TSA. If TSA is disabled all SDL tools will forced into 'break' build mode.
+      baseline:
+        baselineFile: $(SDL_BASELINE_FILE)
+        suppressionSet: $(SDL_BASELINE_SET)
+      suppression:
+        suppressionFile: $(SDL_SUPPRESSION_FILE)
+        suppressionSet: $(SDL_SUPPRESSION_SET)
+      credscan:
+        enabled: true
+        suppressionsFile: $(CREDSCAN_SUPPRESSION_FILE)
+      binskim:
+        enabled: true
+        scanOutputDirectoryOnly: true
+        break: true # always break the build on binskim issues in addition to TSA upload
+        analyzeTargetGlob: $(BINSKIM_ANALYZE_TARGET_GLOB)
+      policheck:
+        enabled: true
+        exclusionsFile: $(POLICHECK_EXCLUSIONS_FILE)
+        break: true # always break the build on policheck issues. You can disable it by setting to 'false'
+
+    stages:
+    # x86_64 build stage (runs in parallel)
+    - stage: x86_64
+      displayName: 'Build (x86_64)'
+      jobs:
+        - template: .pipelines\CloudPackages\templates\ob.jobs.build.yml@self
+          parameters:
+            configuration: ${{ parameters.configuration }}
+            publishToFeed: ${{ parameters.publishToFeed }}
+            feedName: ${{ parameters.feedName }}
+            architecture: x86_64
