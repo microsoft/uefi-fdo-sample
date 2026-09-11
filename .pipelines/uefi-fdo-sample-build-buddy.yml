@@ -1,70 +1,65 @@
-################################################
-# uefi-fdo-sample-build Pipeline - Buddy Build #
-################################################
+# ##############################################################
+# uefi-fdo-sample - Standalone Component Governance (CG) scan
+# ##############################################################
+#
+# This pipeline does NOT build. It only checks out the source tree
+# (including submodules) and runs Component Detection so that OSS
+# components are registered for compliance tracking.
 
-trigger: none
+trigger:
+  branches:
+    include:
+      - main
 
-parameters: # parameters are shown up in ADO UI in a build queue time
-# Pipeline parameter to enable debug output in the pipeline.
-- name: 'debug'
-  displayName: 'Enable debug output'
-  type: boolean
-  default: false
+pr:
+  branches:
+    include:
+      - main
 
-# Pipeline parameter to select the build configuration type. OPTIONS: debug or release.
-- name: 'configuration'
-  displayName: 'Build type'
-  type: string
-  default: release
-  values:
-  - debug
-  - release
+schedules:
+  - cron: "0 9 * * 1"
+    displayName: Weekly CG scan (Mondays 09:00 UTC)
+    branches:
+      include:
+        - main
+    always: true
 
-resources:
-  repositories:
-    - repository: templates
-      type: git
-      name: OneBranch.Pipelines/GovernedTemplates
-      ref: refs/heads/main
+pool:
+  vmImage: ubuntu-latest
 
-extends:
-  template: v2/OneBranch.NonOfficial.CrossPlat.yml@templates # https://aka.ms/obpipelines/templates
-  parameters:
-    featureFlags:
-      EnableCDPxPAT: false
-      WindowsHostVersion:
-        Version: 2025
-        Network: R1 # https://eng.ms/docs/cloud-ai-platform/azure-edge-platform-aep/aep-engineering-systems/productivity-and-experiences/network-isolation/oss/net_restrict#determine-which-build-pool-to-use
-      LinuxHostVersion:
-        Network: R1 # https://eng.ms/docs/cloud-ai-platform/azure-edge-platform-aep/aep-engineering-systems/productivity-and-experiences/network-isolation/oss/net_restrict#determine-which-build-pool-to-use
-    globalSdl: # https://aka.ms/obpipelines/sdl
-      tsa:
-        enabled: false # onebranch publish all sdl results to TSA. If TSA is disabled all SDL tools will forced into 'break' build mode.
-      baseline:
-        baselineFile: $(SDL_BASELINE_FILE)
-        suppressionSet: $(SDL_BASELINE_SET)
-      suppression:
-        suppressionFile: $(SDL_SUPPRESSION_FILE)
-        suppressionSet: $(SDL_SUPPRESSION_SET)
-      credscan:
-        enabled: true
-        suppressionsFile: $(CREDSCAN_SUPPRESSION_FILE)
-      binskim:
-        enabled: true
-        scanOutputDirectoryOnly: true
-        break: true # always break the build on binskim issues in addition to TSA upload
-        analyzeTargetGlob: $(BINSKIM_ANALYZE_TARGET_GLOB)
-      policheck:
-        enabled: true
-        exclusionsFile: $(POLICHECK_EXCLUSIONS_FILE)
-        break: true # always break the build on policheck issues. You can disable it by setting to 'false'
+steps:
+  # 'recursive' is required. The six submodules declared in .gitmodules live
+  # under third_party/edk2/, and openssl + libspdm carry their own nested
+  # submodules. Without recursive checkout these directories are EMPTY and
+  # Component Detection silently reports nothing for them.
+  - checkout: self
+    clean: true
+    fetchDepth: 1
+    submodules: recursive
 
-    stages:
-    # x86_64 build stage (runs in parallel)
-    - stage: x86_64
-      displayName: 'Build (x86_64)'
-      jobs:
-        - template: .pipelines\CloudPackages\templates\ob.jobs.build.yml@self
-          parameters:
-            configuration: ${{ parameters.configuration }}
-            architecture: x86_64
+  # Temporary verification step - remove once the first run is confirmed good.
+  # Every line below should report a non-zero file count.
+  - script: |
+      for d in \
+        third_party/edk2/CryptoPkg/Library/OpensslLib/openssl \
+        third_party/edk2/MdeModulePkg/Universal/RegularExpressionDxe/oniguruma \
+        third_party/edk2/MdeModulePkg/Library/BrotliCustomDecompressLib/brotli \
+        third_party/edk2/BaseTools/Source/C/BrotliCompress/brotli \
+        third_party/edk2/MdePkg/Library/MipiSysTLib/mipisyst \
+        third_party/edk2/SecurityPkg/DeviceSecurity/SpdmLib/libspdm ; do
+        n=$(ls -A "$d" 2>/dev/null | wc -l)
+        echo "$n files : $d"
+      done
+    displayName: Verify submodules populated
+
+  # No detectorsToRun filter on purpose: the edk2 submodules are C/C++ while
+  # the FDO client under third_party/fido-device-onboard-rs is Rust. Pinning
+  # to a single detector would skip most of the dependency surface.
+  - task: ComponentGovernanceComponentDetection@0
+    displayName: Component Detection
+    inputs:
+      scanType: 'Register'
+      verbosity: 'Verbose'
+      alertWarningLevel: 'High'
+      failOnAlert: false
+      sourceScanPath: '$(Build.SourcesDirectory)'
