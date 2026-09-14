@@ -48,6 +48,13 @@ variables:
   ob_outputDirectory: '$(Build.ArtifactStagingDirectory)/ONEBRANCH_ARTIFACT'
   ob_artifactBaseName: 'drop'
 
+  # ---- Guardian suppressions --------------------------------------------
+  # Consumed by the SDL Sources Analysis job, which runs on its own agent
+  # in parallel with CGScan, so the file must be referenced by path rather
+  # than staged by a step in this job.
+  SDL_SUPPRESSION_FILE: '$(Build.SourcesDirectory)/uefi-fdo-sample/.gdn/.gdnsuppress'
+  SDL_SUPPRESSION_SET: 'default'
+
 resources:
   repositories:
     - repository: templates
@@ -64,6 +71,9 @@ extends:
     globalSdl:                       # https://aka.ms/obpipelines/sdl
       tsa:
         enabled: false               # non-production: do not publish to TSA
+      suppression:
+        suppressionFile: $(SDL_SUPPRESSION_FILE)
+        suppressionSet: $(SDL_SUPPRESSION_SET)
       policheck:
         break: false
       credscan:
@@ -137,10 +147,3 @@ extends:
                     echo "Component Governance scan completed."
                   } > "$(ob_outputDirectory)/cg-summary.txt"
                 displayName: Stage output artifact
-
-              - script: |
-                  set -e
-                  mkdir -p "$(Agent.BuildDirectory)/.gdn"
-                  cp "$(RepoRoot)/.gdn/.gdnsuppress" "$(Agent.BuildDirectory)/.gdn/.gdnsuppress"
-                  echo "Copied .gdnsuppress to $(Agent.BuildDirectory)/.gdn/"
-                displayName: Stage Guardian suppressions
