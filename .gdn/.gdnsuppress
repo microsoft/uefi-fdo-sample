@@ -1,0 +1,60 @@
+{
+  "hydrated": false,
+  "properties": {
+    "helpUri": "https://eng.ms/docs/microsoft-security/security/azure-security/cloudai-security-fundamentals-engineering/security-integration/guardian-wiki/microsoft-guardian/general/suppressions"
+  },
+  "version": "1.0.0",
+  "suppressionSets": {
+    "default": {
+      "name": "default",
+      "createdDate": "2026-09-14 20:15:00Z",
+      "suppressions": [
+        {
+          "signature": "third_party/openssl/test/**",
+          "_justification": "Upstream OpenSSL test fixtures. Public test keys, not built into firmware.",
+          "type": "file"
+        },
+        {
+          "signature": "third_party/edk2/CryptoPkg/Library/OpensslLib/openssl/test/**",
+          "_justification": "Upstream OpenSSL test fixtures, incl. test/certs validation corpus. Public, not built into firmware.",
+          "type": "file"
+        },
+        {
+          "signature": "third_party/edk2/CryptoPkg/Library/OpensslLib/openssl/demos/**",
+          "_justification": "Upstream OpenSSL demo sample keys. Public, not built into firmware.",
+          "type": "file"
+        },
+        {
+          "signature": "third_party/edk2/CryptoPkg/Library/OpensslLib/openssl/fuzz/**",
+          "_justification": "Upstream OpenSSL fuzzing corpus and harnesses. Not built.",
+          "type": "file"
+        },
+        {
+          "signature": "third_party/edk2/CryptoPkg/Library/OpensslLib/openssl/apps/**",
+          "_justification": "Upstream OpenSSL sample app keys. Public, not built into firmware.",
+          "type": "file"
+        },
+        {
+          "signature": "third_party/edk2/SecurityPkg/DeviceSecurity/SpdmLib/libspdm/unit_test/**",
+          "_justification": "Upstream DMTF/libspdm unit test sample key material. Public, test-only, not built into firmware.",
+          "type": "file"
+        },
+        {
+          "signature": "third_party/edk2/BaseTools/Source/Python/Pkcs7Sign/**",
+          "_justification": "Upstream EDK2 BaseTools sample test certs. Build tooling only.",
+          "type": "file"
+        },
+        {
+          "signature": "third_party/edk2/BaseTools/Source/Python/Rsa2048Sha256Sign/**",
+          "_justification": "Upstream EDK2 BaseTools sample signing key. Build tooling only.",
+          "type": "file"
+        },
+        {
+          "signature": "third_party/edk2/MdePkg/Include/IndustryStandard/Http11.h",
+          "_justification": "Doc comment showing an example X-Auth-Token value (RFC 2616 header defs). Not a credential.",
+          "type": "file"
+        }
+      ]
+    }
+  }
+}
