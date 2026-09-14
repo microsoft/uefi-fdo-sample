@@ -80,20 +80,39 @@ extends:
 
             variables:
               ob_outputDirectory: '$(Build.ArtifactStagingDirectory)/ONEBRANCH_ARTIFACT'
+              RepoRoot: '$(Build.SourcesDirectory)/uefi-fdo-sample'
 
             steps:
               - checkout: self
                 displayName: Checkout uefi-fdo-sample
-                submodules: true
+                submodules: false
                 fetchDepth: 1
                 clean: true
 
               - script: |
                   set -e
+                  cd "$(RepoRoot)"
+
+                  git submodule init
+                  git submodule update --depth 1 third_party/edk2/SecurityPkg/DeviceSecurity/SpdmLib/libspdm
+
+                  cd third_party/edk2/SecurityPkg/DeviceSecurity/SpdmLib/libspdm
+                  git submodule init
+                  git config submodule.unit_test/cmockalib/cmocka.update none
+
+                  cd "$(RepoRoot)"
+                  git submodule update --init --recursive --depth 1 --jobs 8
+
+                  echo "--- Submodule status (recursive) ---"
+                  git submodule status --recursive
+                displayName: Init submodules
+
+              - script: |
+                  set -e
                   echo "Checking for cgmanifest.json ..."
-                  if [ -f "$(Build.SourcesDirectory)/cgmanifest.json" ]; then
+                  if [ -f "$(RepoRoot)/cgmanifest.json" ]; then
                     echo "Found cgmanifest.json:"
-                    cat "$(Build.SourcesDirectory)/cgmanifest.json"
+                    cat "$(RepoRoot)/cgmanifest.json"
                   else
                     echo "##vso[task.logissue type=warning]cgmanifest.json not found at repo root."
                   fi
@@ -106,7 +125,7 @@ extends:
                   verbosity: 'Verbose'
                   alertWarningLevel: 'High'
                   failOnAlert: false
-                  sourceScanPath: '$(Build.SourcesDirectory)'
+                  sourceScanPath: '$(RepoRoot)'
 
               - script: |
                   set -e
