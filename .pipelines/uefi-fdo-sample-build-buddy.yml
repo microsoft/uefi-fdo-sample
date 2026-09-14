@@ -84,9 +84,9 @@ extends:
             steps:
               - checkout: self
                 displayName: Checkout uefi-fdo-sample
-                submodules: recursive
+                submodules: true
+                fetchDepth: 1
                 clean: true
-                persistCredentials: true
 
               - script: |
                   set -e
