@@ -52,7 +52,10 @@ variables:
   # Consumed by the SDL Sources Analysis job, which runs on its own agent
   # in parallel with CGScan, so the file must be referenced by path rather
   # than staged by a step in this job.
-  SDL_SUPPRESSION_FILE: '$(Build.SourcesDirectory)/uefi-fdo-sample/.gdn/.gdnsuppress'
+  # The SDL job checks out the repo directly at Build.SourcesDirectory
+  # (git init "D:\a\_work\1\s"), unlike CGScan which nests it under
+  # uefi-fdo-sample/ -- so no repo-name segment here.
+  SDL_SUPPRESSION_FILE: '$(Build.SourcesDirectory)/.gdn/.gdnsuppress'
   SDL_SUPPRESSION_SET: 'default'
 
 resources:
