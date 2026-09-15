@@ -71,7 +71,7 @@ extends:
 
             variables:
               ob_outputDirectory: '$(OUTPUTROOT)'
-              RepoRoot: '$(REPOROOT)'
+              SrcRoot: '$(Build.SourcesDirectory)/uefi-fdo-sample'
 
             steps:
               - checkout: self
@@ -82,7 +82,7 @@ extends:
 
               - script: |
                   set -e
-                  cd "$(RepoRoot)"
+                  cd "$(SrcRoot)"
 
                   git submodule init
                   git submodule update --depth 1 third_party/edk2/SecurityPkg/DeviceSecurity/SpdmLib/libspdm
@@ -91,7 +91,7 @@ extends:
                   git submodule init
                   git config submodule.unit_test/cmockalib/cmocka.update none
 
-                  cd "$(RepoRoot)"
+                  cd "$(SrcRoot)"
                   git submodule update --init --recursive --depth 1 --jobs 8
 
                   echo "--- Submodule status (recursive) ---"
@@ -101,9 +101,9 @@ extends:
               - script: |
                   set -e
                   echo "Checking for cgmanifest.json ..."
-                  if [ -f "$(RepoRoot)/cgmanifest.json" ]; then
+                  if [ -f "$(SrcRoot)/cgmanifest.json" ]; then
                     echo "Found cgmanifest.json:"
-                    cat "$(RepoRoot)/cgmanifest.json"
+                    cat "$(SrcRoot)/cgmanifest.json"
                   else
                     echo "##vso[task.logissue type=warning]cgmanifest.json not found at repo root."
                   fi
@@ -116,7 +116,7 @@ extends:
                   verbosity: 'Verbose'
                   alertWarningLevel: 'High'
                   failOnAlert: false
-                  sourceScanPath: '$(RepoRoot)'
+                  sourceScanPath: '$(SrcRoot)'
 
               - script: |
                   set -e
