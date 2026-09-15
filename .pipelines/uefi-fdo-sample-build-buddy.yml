@@ -6,25 +6,14 @@
 # (including submodules) and runs Component Detection so that OSS
 # components are registered for compliance tracking.
 
-
-trigger:
-  branches:
-    include:
-      - main
-
-pr:
-  branches:
-    include:
-      - main
+trigger: none # https://aka.ms/obpipelines/triggers
 
 parameters: # parameters are shown up in ADO UI in a build queue time
-# Pipeline parameter to enable debug output in the pipeline.
 - name: 'debug'
   displayName: 'Enable debug output'
   type: boolean
   default: false
 
-# Pipeline parameter to select the build configuration type. OPTIONS: debug or release.
 - name: 'configuration'
   displayName: 'Build type'
   type: string
@@ -35,7 +24,6 @@ parameters: # parameters are shown up in ADO UI in a build queue time
 
 variables:
   # ---- OneBranch required variables -------------------------------------
-  CDP_DEFINITION_BUILD_COUNT: $[counter('', 0)]
   ROOT: $(Build.SourcesDirectory)
   REPOROOT: $(Build.SourcesDirectory)
   OUTPUTROOT: $(REPOROOT)/out
@@ -44,17 +32,8 @@ variables:
 
   LinuxContainerImage: 'mcr.microsoft.com/onebranch/azurelinux/build:3.0'
 
-  # OneBranch auto-publishes whatever lands here as the build artifact.
-  ob_outputDirectory: '$(Build.ArtifactStagingDirectory)/ONEBRANCH_ARTIFACT'
-  ob_artifactBaseName: 'drop'
 
   # ---- Guardian suppressions --------------------------------------------
-  # Consumed by the SDL Sources Analysis job, which runs on its own agent
-  # in parallel with CGScan, so the file must be referenced by path rather
-  # than staged by a step in this job.
-  # The SDL job checks out the repo directly at Build.SourcesDirectory
-  # (git init "D:\a\_work\1\s"), unlike CGScan which nests it under
-  # uefi-fdo-sample/ -- so no repo-name segment here.
   SDL_SUPPRESSION_FILE: '$(Build.SourcesDirectory)/.gdn/.gdnsuppress'
   SDL_SUPPRESSION_SET: 'default'
 
@@ -69,18 +48,19 @@ extends:
   template: v2/OneBranch.NonOfficial.CrossPlat.yml@templates # https://aka.ms/obpipelines/templates
   parameters:
     featureFlags:
-      use1ESPT: false
+      EnableCDPxPAT: false
 
-    globalSdl:                       # https://aka.ms/obpipelines/sdl
+    globalSdl:
       tsa:
-        enabled: false               # non-production: do not publish to TSA
+        enabled: false # non-production: do not publish to TSA
       suppression:
         suppressionFile: $(SDL_SUPPRESSION_FILE)
         suppressionSet: $(SDL_SUPPRESSION_SET)
-      policheck:
-        break: false
       credscan:
         enabled: true
+      policheck:
+        enabled: true
+        break: true # always break the build on policheck issues. You can disable it by setting to 'false'
 
     stages:
       - stage: ComponentGovernance
@@ -92,7 +72,7 @@ extends:
               type: linux
 
             variables:
-              ob_outputDirectory: '$(Build.ArtifactStagingDirectory)/ONEBRANCH_ARTIFACT'
+              ob_outputDirectory: '$(OUTPUTROOT)'
               RepoRoot: '$(Build.SourcesDirectory)/uefi-fdo-sample'
 
             steps:
