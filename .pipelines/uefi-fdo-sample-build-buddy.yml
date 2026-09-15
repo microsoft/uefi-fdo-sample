@@ -1,9 +1,6 @@
-# ##############################################################
-# uefi-fdo-sample - Standalone Component Governance (CG) scan
-# ##############################################################
-#
-# This pipeline does NOT build. It only checks out the source tree
-# (including submodules) and runs Component Detection.
+################################################
+# uefi-fdo-sample-build Pipeline - Buddy Build #
+################################################
 
 trigger: none
 
