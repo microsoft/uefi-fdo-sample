@@ -71,7 +71,7 @@ extends:
 
             variables:
               ob_outputDirectory: '$(OUTPUTROOT)'
-              RepoRoot: '$(Build.SourcesDirectory)/uefi-fdo-sample'
+              RepoRoot: '$(REPOROOT)'
 
             steps:
               - checkout: self
