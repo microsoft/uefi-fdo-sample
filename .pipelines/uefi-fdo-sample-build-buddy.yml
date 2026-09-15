@@ -3,17 +3,18 @@
 # ##############################################################
 #
 # This pipeline does NOT build. It only checks out the source tree
-# (including submodules) and runs Component Detection so that OSS
-# components are registered for compliance tracking.
+# (including submodules) and runs Component Detection.
 
-trigger: none # https://aka.ms/obpipelines/triggers
+trigger: none
 
 parameters: # parameters are shown up in ADO UI in a build queue time
+# Pipeline parameter to enable debug output in the pipeline.
 - name: 'debug'
   displayName: 'Enable debug output'
   type: boolean
   default: false
 
+# Pipeline parameter to select the build configuration type. OPTIONS: debug or release.
 - name: 'configuration'
   displayName: 'Build type'
   type: string
