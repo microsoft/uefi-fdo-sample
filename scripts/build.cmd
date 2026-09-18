@@ -17,17 +17,25 @@ if not exist C:\dev\lib          mkdir C:\dev\lib
 if not exist C:\dev\include      mkdir C:\dev\include
 
 REM ---------------------------------------------------------------------------
-REM Init nested submodules of the outer repo (run from repo root, shallow)
+REM Init top-level submodules only -- NOT recursive, NOT shallow.
 REM ---------------------------------------------------------------------------
 echo === Initializing submodules ===
 git config --global core.longpaths true
-cd /d C:\code\third_party\edk2
-if errorlevel 1 (echo ERROR: missing C:\code\third_party\edk2 & exit /b 1)
-git submodule update --init --recursive --depth 1 --jobs 8 --progress
+cd /d C:\code
+if errorlevel 1 (echo ERROR: missing C:\code & exit /b 1)
+git submodule update --init --jobs 8 --progress
 if errorlevel 1 exit /b %errorlevel%
 
 echo --- Submodule status (after update): ---
-git submodule status --recursive
+git submodule status
+
+REM Guard: fail loudly if cmocka ever gets pulled in (gitlab.com reachability
+REM plus OSS-compliance surface). Should never trigger while non-recursive.
+set "CMOCKA_DIR=C:\code\third_party\edk2\SecurityPkg\DeviceSecurity\SpdmLib\libspdm\unit_test\cmockalib\cmocka\src"
+if exist "%CMOCKA_DIR%" (
+  echo ERROR: cmocka source was fetched -- submodule init is recursing unexpectedly.
+  exit /b 1
+)
 
 REM ---------------------------------------------------------------------------
 REM Stage EDK2
