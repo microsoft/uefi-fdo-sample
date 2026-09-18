@@ -1,7 +1,8 @@
+# escape=`
+
 # Copyright (c) Microsoft Corporation.
 # Licensed under the MIT License.
 
-# escape=`
 FROM mcr.microsoft.com/windows/server:ltsc2022
 
 SHELL ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", "$ErrorActionPreference='Stop'; $ProgressPreference='SilentlyContinue';"]
@@ -13,7 +14,7 @@ RUN New-Item -ItemType Directory -Force C:\temp\tools | Out-Null
 RUN $OutFile = 'C:\temp\tools\python-3.14.2-amd64.exe'; `
     $expected = '9db919cefe30a0051658c600a9912acb0cd2b872aaf35842c9ec2bf401efa848'; `
     Invoke-WebRequest -Uri 'https://www.python.org/ftp/python/3.14.2/python-3.14.2-amd64.exe' -OutFile $OutFile; `
-    if ((Get-FileHash $OutFile -Algorithm SHA256).Hash -ne $expected) { throw "hash mismatch for $OutFile" } `
+    if ((Get-FileHash $OutFile -Algorithm SHA256).Hash -ne $expected) { throw "hash mismatch for $OutFile" }; `
     Start-Process -FilePath $OutFile -ArgumentList '/quiet Include_pip=1 InstallAllUsers=1 PrependPath=1' -Wait ; `
     setx /M PATH ($env:PATH + ';C:\Program Files\Python314;C:\Program Files\Python314\Scripts') ; `
     $env:PATH = [Environment]::GetEnvironmentVariable('PATH','Machine') ; `
@@ -98,7 +99,7 @@ RUN $ErrorActionPreference='Stop'; `
 RUN $OutFile = 'C:\temp\tools\rustup-init.exe'; `
     $expected = '86478e53f769379d7f0ebfa7c9aa97cb76ca92233f79aa2cc0dbee2efaac73c7'; `
     Invoke-WebRequest -Uri 'https://static.rust-lang.org/rustup/archive/1.29.0/x86_64-pc-windows-msvc/rustup-init.exe' -OutFile $OutFile; `
-    if ((Get-FileHash $OutFile -Algorithm SHA256).Hash -ne $expected) { throw "hash mismatch for $OutFile" } `
+    if ((Get-FileHash $OutFile -Algorithm SHA256).Hash -ne $expected) { throw "hash mismatch for $OutFile" }; `
     Write-Host 'Install Rust via rustup (x86_64-pc-windows-msvc) + toolchain + cargo tools'; `
     Start-Process -FilePath $OutFile -ArgumentList '-y' -Wait ; `
     setx /M PATH ($env:PATH + ';C:\Users\ContainerAdministrator\.cargo\bin') ; `
@@ -119,7 +120,7 @@ RUN $OutFile = 'C:\temp\tools\rustup-init.exe'; `
 RUN $OutFile = 'C:\temp\Git-2.52.0-64-bit.exe'; `
     $expected = 'd8de7a3152266c8bb13577eab850ea1df6dccf8c2aa48be5b4a1c58b7190d62c'; `
     Invoke-WebRequest -Uri 'https://github.com/git-for-windows/git/releases/download/v2.52.0.windows.1/Git-2.52.0-64-bit.exe' -OutFile $OutFile ; `
-    if ((Get-FileHash $OutFile -Algorithm SHA256).Hash -ne $expected) { throw "hash mismatch for $OutFile" } `
+    if ((Get-FileHash $OutFile -Algorithm SHA256).Hash -ne $expected) { throw "hash mismatch for $OutFile" }; `
     Start-Process -FilePath $OutFile -ArgumentList '/VERYSILENT','/NORESTART' -Wait ; `
     setx /M PATH ($env:PATH + ';C:\Program Files\Git\bin;C:\Program Files\Git\cmd') ; `
     $env:PATH = [Environment]::GetEnvironmentVariable('PATH','Machine') ; `
@@ -132,7 +133,7 @@ RUN $NasmVersion = '2.16.01'; `
     $InstallDir = 'C:\nasm'; `
     $expected = '029eed31faf0d2c5f95783294432cbea6c15bf633430f254bb3c1f195c67ca3a'; `
     Invoke-WebRequest -Uri $ZipUrl -OutFile $ZipPath; `
-    if ((Get-FileHash $ZipPath -Algorithm SHA256).Hash -ne $expected) { throw "hash mismatch for $ZipPath" } `
+    if ((Get-FileHash $ZipPath -Algorithm SHA256).Hash -ne $expected) { throw "hash mismatch for $ZipPath" }; `
     Expand-Archive -Path $ZipPath -DestinationPath $InstallDir -Force;
 
 WORKDIR C:\work
