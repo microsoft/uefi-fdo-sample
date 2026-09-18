@@ -1,0 +1,12 @@
+schemaVersion: 1.0.0
+providers:
+- provider: InventoryAsCode
+  version: 1.0.0
+  metadata:
+    isProduction: false
+    accountableOwners:
+      service: a8ca1337-c401-4a48-8ece-6f01c19a9532
+    routing:
+      defaultAreaPath:
+        org: msazure
+        path: One\AzureStack\ASZ-Bootstrap

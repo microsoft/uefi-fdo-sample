@@ -115,7 +115,7 @@ static mut G_IMAGE_PAGES: usize = 0;
 const DEVICE_ONBOARDING_EXECUTED_MARKER_FILE: &str =
     "\\fdo_config\\device_onboarding_performed";
 
-const PROVISION_OS_HTTPS_SERVER: &str = "https://invalid.server.com"";
+const PROVISION_OS_HTTPS_SERVER: &str = "https://invalid.server.com";
 const PROVISION_OS_FILENAME: &str = "/provision-os.iso";
 
 // Marker (when `uefi_filesystem` is OFF) lives as a UEFI variable.
