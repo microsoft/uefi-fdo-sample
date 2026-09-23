@@ -17,6 +17,52 @@ if not exist C:\dev\lib          mkdir C:\dev\lib
 if not exist C:\dev\include      mkdir C:\dev\include
 
 REM ---------------------------------------------------------------------------
+REM Fetch the two brotli submodules with ONLY the c/ tree.
+REM
+REM Cloned with plain `git clone` rather than `git submodule update`: the latter
+REM checks out immediately, leaving no point at which to apply sparse-checkout
+REM rules, so java/ go/ python/ research/ would be downloaded and then deleted.
+REM --no-checkout + --filter=blob:none means no file contents are fetched until
+REM the final `git checkout`, which honours the cone and pulls only c/ blobs.
+REM ---------------------------------------------------------------------------
+echo === Fetching brotli submodules ^(c/ only^) ===
+git config --global core.longpaths true
+cd /d C:\code
+if errorlevel 1 (echo ERROR: missing C:\code & exit /b 1)
+
+for %%S in (
+  "third_party/edk2/MdeModulePkg/Library/BrotliCustomDecompressLib/brotli"
+  "third_party/edk2/BaseTools/Source/C/BrotliCompress/brotli"
+) do (
+  set "SUB=%%~S"
+  set "SUBWIN=!SUB:/=\!"
+  set "PIN="
+
+  REM Pinned commit recorded by the superproject (mode 160000 gitlink)
+  for /f "tokens=3" %%H in ('git ls-tree HEAD "!SUB!"') do set "PIN=%%H"
+  if not defined PIN (echo ERROR: no gitlink recorded for !SUB! & exit /b 1)
+
+  git submodule init "!SUB!"
+  if errorlevel 1 exit /b !errorlevel!
+
+  if exist "!SUBWIN!\.git" (
+    echo !SUB! already populated, skipping
+  ) else (
+    git clone --no-checkout --filter=blob:none https://github.com/google/brotli "!SUBWIN!"
+    if errorlevel 1 exit /b !errorlevel!
+
+    pushd "!SUBWIN!"
+    git sparse-checkout init --cone
+    git sparse-checkout set c
+    git fetch --depth 1 origin !PIN!
+    if errorlevel 1 (popd & exit /b 1)
+    git checkout !PIN!
+    if errorlevel 1 (popd & exit /b 1)
+    popd
+  )
+)
+
+REM ---------------------------------------------------------------------------
 REM Init top-level submodules only -- NOT recursive, NOT shallow.
 REM ---------------------------------------------------------------------------
 echo === Initializing submodules ===
