@@ -80,6 +80,48 @@ extends:
                 fetchDepth: 1
                 clean: true
 
+              # Fetch the two brotli submodules with ONLY the c/ tree.
+              #
+              # Cloned with plain `git clone` rather than `git submodule update`:
+              # the latter checks out immediately, leaving no point at which to
+              # apply sparse-checkout rules, so java/ go/ python/ research/ would
+              # be downloaded and then deleted. --no-checkout + --filter=blob:none
+              # means no file contents are fetched until the final `git checkout`,
+              # which honours the cone and pulls only c/ blobs.
+              - script: |
+                  set -e
+                  cd "$(SrcRoot)"
+
+                  for SUB in \
+                    "third_party/edk2/MdeModulePkg/Library/BrotliCustomDecompressLib/brotli" \
+                    "third_party/edk2/BaseTools/Source/C/BrotliCompress/brotli"
+                  do
+                    # Pinned commit recorded by the superproject (mode 160000 gitlink)
+                    PIN=`git ls-tree HEAD "$SUB" | awk '{print $3}'`
+                    if [ -z "$PIN" ]; then
+                      echo "ERROR: no gitlink recorded for $SUB"
+                      exit 1
+                    fi
+
+                    git submodule init "$SUB"
+
+                    if [ -e "$SUB/.git" ]; then
+                      echo "$SUB already populated, skipping"
+                      continue
+                    fi
+
+                    git clone --no-checkout --filter=blob:none https://github.com/google/brotli "$SUB"
+
+                    (
+                      cd "$SUB"
+                      git sparse-checkout init --cone
+                      git sparse-checkout set c
+                      git fetch --depth 1 origin "$PIN"
+                      git checkout "$PIN"
+                    )
+                  done
+                displayName: Fetch brotli submodules (c/ only)
+
               # Init top-level submodules only -- NOT recursive. This mirrors
               # scripts/build.cmd, which never descends into nested submodules.
               - script: |
