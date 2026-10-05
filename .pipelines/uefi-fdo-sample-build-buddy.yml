@@ -105,20 +105,19 @@ extends:
 
                     git submodule init "$SUB"
 
-                    if [ -e "$SUB/.git" ]; then
-                      echo "$SUB already populated, skipping"
-                      continue
+                    if [ ! -e "$SUB/.git" ]; then
+                      git clone --no-checkout --filter=blob:none https://github.com/google/brotli "$SUB"
+                    else
+                      echo "$SUB already populated, re-applying sparse cone"
                     fi
 
-                    git clone --no-checkout --filter=blob:none https://github.com/google/brotli "$SUB"
+                    git -C "$SUB" sparse-checkout init --cone
+                    git -C "$SUB" sparse-checkout set c
+                    git -C "$SUB" fetch --depth 1 origin "$PIN"
+                    git -C "$SUB" checkout "$PIN"
 
-                    (
-                      cd "$SUB"
-                      git sparse-checkout init --cone
-                      git sparse-checkout set c
-                      git fetch --depth 1 origin "$PIN"
-                      git checkout "$PIN"
-                    )
+                    echo "--- $SUB ---"
+                    ls -A "$SUB"
                   done
                 displayName: Fetch brotli submodules (c/ only)
 
@@ -146,6 +145,18 @@ extends:
                   fi
                   echo "cmocka not present, as expected."
                 displayName: Verify cmocka not fetched
+
+              # Guard: the brotli submodules must stay c/-only. A java/ tree
+              # means the sparse cone was not applied or was undone.
+              - script: |
+                  set -e
+                  cd "$(SrcRoot)"
+                  if find third_party/edk2 -path '*/brotli/java/*' -name pom.xml | grep -q .; then
+                    echo "##vso[task.logissue type=error]brotli java/ tree present -- sparse-checkout was not honoured."
+                    exit 1
+                  fi
+                  echo "brotli java/ absent, as expected."
+                displayName: Verify brotli c/ only
 
               - script: |
                   set -e
