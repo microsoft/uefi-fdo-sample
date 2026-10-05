@@ -249,22 +249,22 @@ jobs:
     # -----------------------------------------------------------------
     # Cleanup, always never block subsequent runs.
     # -----------------------------------------------------------------
-    #- name: Cleanup container
-    #  if: always()
-    #  shell: powershell
-    #  run: |
-    #    docker rm -f ${env:CONTAINER_NAME} 2>$null | Out-Host
-    #    exit 0
+    - name: Cleanup container
+      if: always()
+      shell: powershell
+      run: |
+        docker rm -f ${env:CONTAINER_NAME} 2>$null | Out-Host
+        exit 0
 
-    #- name: Cleanup C:\code
-    #  if: always()
-    #  shell: powershell
-    #  run: |
-    #    if (Test-Path C:\code) {
-    #      try {
-    #        Remove-Item -Path C:\code -Recurse -Force -ErrorAction Stop
-    #      } catch {
-    #        Write-Host "Cleanup of C:\code failed (non-fatal): $_"
-    #      }
-    #    }
-    #    exit 0
+    - name: Cleanup C:\code
+      if: always()
+      shell: powershell
+      run: |
+        if (Test-Path C:\code) {
+          try {
+            Remove-Item -Path C:\code -Recurse -Force -ErrorAction Stop
+          } catch {
+            Write-Host "Cleanup of C:\code failed (non-fatal): $_"
+          }
+        }
+        exit 0
