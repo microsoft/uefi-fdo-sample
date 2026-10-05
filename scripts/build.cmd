@@ -72,6 +72,20 @@ if errorlevel 1 (echo ERROR: missing C:\code & exit /b 1)
 git submodule update --init --jobs 8 --progress
 if errorlevel 1 exit /b %errorlevel%
 
+REM ---------------------------------------------------------------------------
+REM Belt-and-braces: mark libspdm's cmocka submodule as "do not update" so that
+REM it is never cloned from gitlab.com, even if some later step (or a local
+REM tweak) runs `git submodule update --recursive`. Mirrors what the
+REM uefi-fdo-sample-build-buddy.yml pipeline does.
+REM ---------------------------------------------------------------------------
+set "LIBSPDM_DIR=C:\code\third_party\edk2\SecurityPkg\DeviceSecurity\SpdmLib\libspdm"
+if exist "%LIBSPDM_DIR%\.git" (
+  echo === Disabling libspdm unit_test/cmockalib/cmocka submodule ===
+  pushd "%LIBSPDM_DIR%"
+  git config submodule.unit_test/cmockalib/cmocka.update none
+  popd
+)
+
 echo --- Submodule status (after update): ---
 git submodule status
 
