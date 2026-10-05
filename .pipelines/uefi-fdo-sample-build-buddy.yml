@@ -80,23 +80,30 @@ extends:
                 fetchDepth: 1
                 clean: true
 
+              # Init top-level submodules only -- NOT recursive. This mirrors
+              # scripts/build.cmd, which never descends into nested submodules.
               - script: |
                   set -e
                   cd "$(SrcRoot)"
 
-                  git submodule init
-                  git submodule update --depth 1 third_party/edk2/SecurityPkg/DeviceSecurity/SpdmLib/libspdm
+                  git submodule update --init --depth 1 --jobs 8
 
-                  cd third_party/edk2/SecurityPkg/DeviceSecurity/SpdmLib/libspdm
-                  git submodule init
-                  git config submodule.unit_test/cmockalib/cmocka.update none
-
-                  cd "$(SrcRoot)"
-                  git submodule update --init --recursive --depth 1 --jobs 8
-
-                  echo "--- Submodule status (recursive) ---"
-                  git submodule status --recursive
+                  echo "--- Submodule status (top-level) ---"
+                  git submodule status
                 displayName: Init submodules
+
+              # Guard: fail loudly if cmocka ever gets pulled in (gitlab.com
+              # reachability plus OSS-compliance surface). Should never trigger
+              # while the update above stays non-recursive.
+              - script: |
+                  set -e
+                  CMOCKA_DIR="$(SrcRoot)/third_party/edk2/SecurityPkg/DeviceSecurity/SpdmLib/libspdm/unit_test/cmockalib/cmocka/src"
+                  if [ -d "$CMOCKA_DIR" ]; then
+                    echo "##vso[task.logissue type=error]cmocka source was fetched -- submodule init is recursing unexpectedly."
+                    exit 1
+                  fi
+                  echo "cmocka not present, as expected."
+                displayName: Verify cmocka not fetched
 
               - script: |
                   set -e
