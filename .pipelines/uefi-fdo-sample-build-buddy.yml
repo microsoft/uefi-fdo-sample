@@ -115,7 +115,7 @@ extends:
                   scanType: 'Register'
                   verbosity: 'Verbose'
                   alertWarningLevel: 'High'
-                  failOnAlert: false
+                  failOnAlert: true
                   sourceScanPath: '$(SrcRoot)'
 
               - script: |
