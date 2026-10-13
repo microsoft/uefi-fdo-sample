@@ -416,3 +416,15 @@ FodyWeavers.xsd
 *.msix
 *.msm
 *.msp
+
+# ---------------------------------------------------------------------------
+# Vendored third-party source trees.
+#
+# The Visual Studio build-output patterns above ([Dd]ebug/, [Rr]elease/,
+# [Oo]ut/, [Ll]og/, x64/, x86/, **/[Bb]in/*, [Oo]bj/, Lib, ...) are directory
+# name patterns that match at ANY depth. Inside third_party/ they silently
+# swallow real source directories -- e.g. uefi-rs's
+# third_party/uefi-rs/uefi/src/proto/debug/, whose absence breaks CI with
+# "error[E0583]: file not found for module `debug`".
+# ---------------------------------------------------------------------------
+!third_party/uefi-rs/uefi/src/proto/debug/
