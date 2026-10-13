@@ -9,7 +9,7 @@ rustflags = [
 
     # ---- DIUN public-key verification --------------------------------
     # Mutually-exclusive cfg flags (the code in
-    # manufacturing-client/src/main_v3.rs::select_diun_pub_key_verification
+    # manufacturing-client/src/main.rs::select_diun_pub_key_verification
     # picks at most one). Exactly ONE of the three should be uncommented
     # in any given build:
     #
