@@ -19,3 +19,112 @@ parameters: # parameters are shown up in ADO UI in a build queue time
   values:
   - debug
   - release
+
+variables:
+  # ---- OneBranch required variables -------------------------------------
+  ROOT: $(Build.SourcesDirectory)
+  REPOROOT: $(Build.SourcesDirectory)
+  OUTPUTROOT: $(REPOROOT)/out
+  NUGET_XMLDOC_MODE: none
+  system.debug: ${{ parameters.debug }}
+
+  LinuxContainerImage: 'mcr.microsoft.com/onebranch/azurelinux/build:3.0'
+
+
+  # ---- Guardian suppressions --------------------------------------------
+  SDL_SUPPRESSION_FILE: '$(Build.SourcesDirectory)/.gdn/.gdnsuppress'
+  SDL_SUPPRESSION_SET: 'default'
+
+resources:
+  repositories:
+    - repository: templates
+      type: git
+      name: OneBranch.Pipelines/GovernedTemplates
+      ref: refs/heads/main
+
+extends:
+  template: v2/OneBranch.NonOfficial.CrossPlat.yml@templates # https://aka.ms/obpipelines/templates
+  parameters:
+    featureFlags:
+      EnableCDPxPAT: false
+
+    globalSdl:
+      tsa:
+        enabled: false # non-production: do not publish to TSA
+      suppression:
+        suppressionFile: $(SDL_SUPPRESSION_FILE)
+        suppressionSet: $(SDL_SUPPRESSION_SET)
+      credscan:
+        enabled: true
+      policheck:
+        enabled: true
+        break: true # always break the build on policheck issues. You can disable it by setting to 'false'
+
+    stages:
+      - stage: ComponentGovernance
+        displayName: Component Governance Scan
+        jobs:
+          - job: CGScan
+            displayName: Detect and register OSS components
+            pool:
+              type: linux
+
+            variables:
+              ob_outputDirectory: '$(OUTPUTROOT)'
+              SrcRoot: '$(Build.SourcesDirectory)/uefi-fdo-sample'
+
+            steps:
+              - checkout: self
+                displayName: Checkout uefi-fdo-sample
+                submodules: false
+                fetchDepth: 1
+                clean: true
+
+              - script: |
+                  set -e
+                  cd "$(SrcRoot)"
+
+                  git submodule init
+                  git submodule update --depth 1 third_party/edk2/SecurityPkg/DeviceSecurity/SpdmLib/libspdm
+
+                  cd third_party/edk2/SecurityPkg/DeviceSecurity/SpdmLib/libspdm
+                  git submodule init
+                  git config submodule.unit_test/cmockalib/cmocka.update none
+
+                  cd "$(SrcRoot)"
+                  git submodule update --init --recursive --depth 1 --jobs 8
+
+                  echo "--- Submodule status (recursive) ---"
+                  git submodule status --recursive
+                displayName: Init submodules
+
+              - script: |
+                  set -e
+                  echo "Checking for cgmanifest.json ..."
+                  if [ -f "$(SrcRoot)/cgmanifest.json" ]; then
+                    echo "Found cgmanifest.json:"
+                    cat "$(SrcRoot)/cgmanifest.json"
+                  else
+                    echo "##vso[task.logissue type=warning]cgmanifest.json not found at repo root."
+                  fi
+                displayName: Verify cgmanifest.json
+
+              - task: ComponentGovernanceComponentDetection@0
+                displayName: Component Detection
+                inputs:
+                  scanType: 'Register'
+                  verbosity: 'Verbose'
+                  alertWarningLevel: 'High'
+                  failOnAlert: true
+                  sourceScanPath: '$(SrcRoot)'
+
+              - script: |
+                  set -e
+                  mkdir -p "$(ob_outputDirectory)"
+                  {
+                    echo "Repository : uefi-fdo-sample"
+                    echo "Branch     : $(Build.SourceBranchName)"
+                    echo "Build      : $(Build.BuildNumber)"
+                    echo "Component Governance scan completed."
+                  } > "$(ob_outputDirectory)/cg-summary.txt"
+                displayName: Stage output artifact
