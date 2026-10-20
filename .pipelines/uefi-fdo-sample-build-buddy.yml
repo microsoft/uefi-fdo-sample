@@ -80,23 +80,83 @@ extends:
                 fetchDepth: 1
                 clean: true
 
+              # Fetch the two brotli submodules with ONLY the c/ tree.
+              #
+              # Cloned with plain `git clone` rather than `git submodule update`:
+              # the latter checks out immediately, leaving no point at which to
+              # apply sparse-checkout rules, so java/ go/ python/ research/ would
+              # be downloaded and then deleted. --no-checkout + --filter=blob:none
+              # means no file contents are fetched until the final `git checkout`,
+              # which honours the cone and pulls only c/ blobs.
               - script: |
                   set -e
                   cd "$(SrcRoot)"
 
-                  git submodule init
-                  git submodule update --depth 1 third_party/edk2/SecurityPkg/DeviceSecurity/SpdmLib/libspdm
+                  for SUB in \
+                    "third_party/edk2/MdeModulePkg/Library/BrotliCustomDecompressLib/brotli" \
+                    "third_party/edk2/BaseTools/Source/C/BrotliCompress/brotli"
+                  do
+                    # Pinned commit recorded by the superproject (mode 160000 gitlink)
+                    PIN=`git ls-tree HEAD "$SUB" | awk '{print $3}'`
+                    if [ -z "$PIN" ]; then
+                      echo "ERROR: no gitlink recorded for $SUB"
+                      exit 1
+                    fi
 
-                  cd third_party/edk2/SecurityPkg/DeviceSecurity/SpdmLib/libspdm
-                  git submodule init
-                  git config submodule.unit_test/cmockalib/cmocka.update none
+                    git submodule init "$SUB"
 
+                    if [ ! -e "$SUB/.git" ]; then
+                      git clone --no-checkout --filter=blob:none https://github.com/google/brotli "$SUB"
+                    else
+                      echo "$SUB already populated, re-applying sparse cone"
+                    fi
+
+                    git -C "$SUB" sparse-checkout init --cone
+                    git -C "$SUB" sparse-checkout set c
+                    git -C "$SUB" fetch --depth 1 origin "$PIN"
+                    git -C "$SUB" checkout "$PIN"
+
+                    echo "--- $SUB ---"
+                    ls -A "$SUB"
+                  done
+                displayName: Fetch brotli submodules (c/ only)
+
+              # Init top-level submodules only -- NOT recursive. This mirrors
+              # scripts/build.cmd, which never descends into nested submodules.
+              - script: |
+                  set -e
                   cd "$(SrcRoot)"
-                  git submodule update --init --recursive --depth 1 --jobs 8
 
-                  echo "--- Submodule status (recursive) ---"
-                  git submodule status --recursive
+                  git submodule update --init --depth 1 --jobs 8
+
+                  echo "--- Submodule status (top-level) ---"
+                  git submodule status
                 displayName: Init submodules
+
+              # Guard: fail loudly if cmocka ever gets pulled in (gitlab.com
+              # reachability plus OSS-compliance surface). Should never trigger
+              # while the update above stays non-recursive.
+              - script: |
+                  set -e
+                  CMOCKA_DIR="$(SrcRoot)/third_party/edk2/SecurityPkg/DeviceSecurity/SpdmLib/libspdm/unit_test/cmockalib/cmocka/src"
+                  if [ -d "$CMOCKA_DIR" ]; then
+                    echo "##vso[task.logissue type=error]cmocka source was fetched -- submodule init is recursing unexpectedly."
+                    exit 1
+                  fi
+                  echo "cmocka not present, as expected."
+                displayName: Verify cmocka not fetched
+
+              # Guard: the brotli submodules must stay c/-only. A java/ tree
+              # means the sparse cone was not applied or was undone.
+              - script: |
+                  set -e
+                  cd "$(SrcRoot)"
+                  if find third_party/edk2 -path '*/brotli/java/*' -name pom.xml | grep -q .; then
+                    echo "##vso[task.logissue type=error]brotli java/ tree present -- sparse-checkout was not honoured."
+                    exit 1
+                  fi
+                  echo "brotli java/ absent, as expected."
+                displayName: Verify brotli c/ only
 
               - script: |
                   set -e

@@ -21,7 +21,7 @@ rustflags = [
     "--check-cfg", "cfg(diun_hash_pin)",
     "--check-cfg", "cfg(diun_root_certs)",
 
-    "--cfg",     "insecure_diun",      # DEV / LAB DEFAULT — remove for production
+    "--cfg",     "insecure_diun",      # DEV / LAB ONLY - remove for production
     # "--cfg",     "diun_hash_pin",      # production: Hash(Hash) trust pin
     # "--cfg",     "diun_root_certs",    # production: Certs(X5Bag) trust store
 ]
