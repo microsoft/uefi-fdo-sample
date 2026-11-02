@@ -188,3 +188,9 @@ extends:
                     echo "Component Governance scan completed."
                   } > "$(ob_outputDirectory)/cg-summary.txt"
                 displayName: Stage output artifact
+
+              - task: notice@0
+                displayName: Generate NOTICE file
+                inputs:
+                  outputfile: '$(ob_outputDirectory)/NOTICE.txt'
+                  outputformat: text
