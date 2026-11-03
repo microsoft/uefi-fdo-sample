@@ -27,10 +27,6 @@ See [SECURITY.md](SECURITY.md) for more information.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for more information.
 
-# Generating third-party notices
-
-The Azure DevOps buddy pipeline in `.pipelines/uefi-fdo-sample-build-buddy.yml` runs Component Governance detection and then uses the NOTICE build task to generate `NOTICE.txt` in the OneBranch output artifact, alongside `cg-summary.txt`. The generated file can be reviewed before updating the checked-in `NOTICE.txt`; the pipeline does not update it automatically.
-
 # Instructions to set up a self-hosted runner and start a code build
 1. Set up a virtual machine using Hyper-V and install Windows Server in the virtual machine.
 
