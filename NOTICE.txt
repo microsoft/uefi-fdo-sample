@@ -2698,7 +2698,7 @@ CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
 ---------------------------------------------------------
 
-rust-random/getrandom ce4144b2c16fe1422037c93e267e6a52336e0834 - Apache-2.0 AND MIT
+rust-random/getrandom ce4144b2c16fe1422037c93e267e6a52336e0834 - MIT OR Apache-2.0
 
 
 Copyright (c) 2014 The Rust Project Developers
@@ -2939,7 +2939,7 @@ DEALINGS IN THE SOFTWARE.
 
 ---------------------------------------------------------
 
-rust-random/rand 89a1336b934c68ddce548127c6f8afd910b35a18 - Apache-2.0 AND MIT
+rust-random/rand 89a1336b934c68ddce548127c6f8afd910b35a18 - MIT OR Apache-2.0
 
 
 Copyright 2018
@@ -72663,7 +72663,7 @@ OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
 ---------------------------------------------------------
 
-aws-lc-sys v0.39.1
+aws-lc-sys v0.39.1 ISC AND (Apache-2.0 OR ISC) AND Apache-2.0 AND MIT AND BSD-3-Clause AND (Apache-2.0 OR ISC OR MIT) AND (Apache-2.0 OR ISC OR MIT-0)
 
 AWS Libcrypto (AWS-LC)
 
@@ -73484,7 +73484,7 @@ limitations under the License.
 
 ---------------------------------------------------------
 
-qemu-exit v3.0.2 (MIT OR Apache-2.0) AND BSD-2-Clause)
+qemu-exit v3.0.2 (MIT OR Apache-2.0) AND BSD-2-Clause
 
 MIT License
 
