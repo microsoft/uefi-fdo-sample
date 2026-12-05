@@ -55,7 +55,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for more information.
        - OS: Windows
        - Architecture: x64
 
-     - GitHub shows commands to download/configure/start a runner. Run these commands in the Windows VM.
+     - GitHub shows commands to download/configure/start the runner. Run these commands in the Windows VM.
 
 6. Start a code build
    - Change the following settings
